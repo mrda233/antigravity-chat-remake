@@ -26,7 +26,7 @@
   - **显式覆盖优先**：若本轮手动传入了新版世界书或角色卡，优先级高于原对话旧设定；
   - **混沌首轮自动标出**：若原对话首轮把“旧开场白剧情”与“内嵌角色卡”混写在一起，自动标记交由模型剥离提纯。
 - **模式二 · 外部语料导入模式（External）**：直接导入其他平台导出的 **`.txt` / `.md`** 聊天记录（支持 **SillyTavern 酒馆导出 `.txt`**、Antigravity 小说导出 `.txt`、Markdown 对话记录），完美适配跨软件“转生”续写。
-  - **带空格角色名 & 宽容匹配**：通过行首高频 Top-2 聚类，精准切分如 `锦 明日海: ...` 这类带空格的酒馆角色名，不会被正文里的冒号（如 `声音越来越小：`）误切，且 `--char` / `--user` 参数自动忽略空格差异。
+  - **带空格角色名 & 宽容匹配**：通过行首高频 Top-2 聚类，精准切分如 `林 小雨: ...` / `Alice Smith: ...` 这类带空格的酒馆角色名，不会被正文里的冒号（如 `她低声说道：`）误切，且 `--char` / `--user` 参数自动忽略空格差异。
 
 #### 低 Token 抽样与动态文风锁死
 - **两段式省 Token 流水线**：本地脚本先将 10 万+字原文压缩为 1 万–2.4 万字的轻量简报（`brief.md`）喂给模型总结，**原文不进上下文**；总结完成后再由脚本无损拼接原版设定与末尾原文，零幻觉篡改。
@@ -73,7 +73,7 @@
 > **省额度最佳实践**：永远**新开一个空白对话**来触发打包（不要在已经 100k+ 的原 RP 对话里喊打包）。
 
 - **模式一（直接打包反重力里的某个对话）**：
-  > *"帮我把《御园莓华的未婚妻生活-第二卷》打包成下一卷启动包，输出到桌面"*
+  > *"帮我把《我的角色扮演对话-第二卷》打包成下一卷启动包，输出到桌面"*
   > *"给《XXX》做第三卷启动包，世界书换用 `@世界书.txt`，角色设定用 `@角色卡.txt`"*
   > *"给《XXX》做下一卷启动包，这次不要滚动合并以前几卷的记忆"*
 - **模式二（从酒馆或外部 `.txt` / `.md` 聊天记录生成启动包）**：
@@ -90,10 +90,10 @@
 ```powershell
 # 1. 列出或检索本地 Antigravity 对话
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_remake.ps1 --list
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_remake.ps1 --search "御园莓华"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_remake.ps1 --search "对话标题关键词"
 
 # 2. 模式一：从反重力原生对话生成预处理简报（支持 --id 或 --title）
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_remake.ps1 --prepare --title "御园莓华" --worldbook "世界书.txt" --card "角色设定.txt"
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_remake.ps1 --prepare --title "对话标题关键词" --worldbook "世界书.txt" --card "角色设定.txt"
 
 # 3. 模式二：从外部酒馆 / 小说 .txt 或 .md 生成预处理简报
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run_remake.ps1 --prepare --input "chat_export.txt" --worldbook "世界书.txt" --card "角色设定.txt"
@@ -163,7 +163,7 @@ Zero external dependencies — 100% Python standard library.
 ### Key Features
 - **Dual Input Modes**:
   - **Mode 1 (Native Antigravity)**: Reads local Antigravity logs directly (`transcript_full.jsonl` / `.db`) and sniffs Turn-1 `@`-referenced worldbooks, character cards, user personas, or previous remake packs (ignoring standalone example-dialogue files).
-  - **Mode 2 (External Corpus)**: Parses exported `.txt` and `.md` logs — including **SillyTavern `.txt` exports** (supporting spaced names like `锦 明日海:` with whitespace-tolerant matching), Antigravity novel exports, and Markdown chat logs.
+  - **Mode 2 (External Corpus)**: Parses exported `.txt` and `.md` logs — including **SillyTavern `.txt` exports** (supporting spaced names like `Alice Smith:` / `林 小雨:` with whitespace-tolerant matching), Antigravity novel exports, and Markdown chat logs.
 - **Automatic Style & POV Detection**: Strips dialogue before detecting 1st-person vs 3rd-person narration, wrapper format (`（...）` vs `*...*` vs plain prose), median length, paragraph cadence, and dialogue ratio.
 - **Image-Turn Awareness & Motif Extraction**: Widens AI head snippets (~420 chars) on image-bearing turns to keep visual/outfit details, and extracts quoted/bolded mid-paragraph motifs.
 - **Infinite Rolling Memory (`--rolling` ON by default, `--no-rolling` to disable)**:

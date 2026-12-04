@@ -83,7 +83,7 @@ def sanitize_filename(name):
 
 
 def normalize_speaker_key(name):
-    """Normalize speaker names for tolerant matching (ignores spaces & case, e.g. '锦 明日海' == '锦明日海')."""
+    """Normalize speaker names for tolerant matching (ignores spaces & case, e.g. 'Alice Smith' == 'alicesmith')."""
     if not name:
         return ""
     return re.sub(r'[\s\u3000]+', '', name).strip().lower()
@@ -776,10 +776,10 @@ def _parse_markdown_headings(text):
 def _parse_colon_prefix_txt(text, manual_user=None, manual_char=None):
     """
     Parse SillyTavern TXT and generic colon-prefixed chat logs:
-      锦 明日海: 放学后的学生会活动室里...
-      和泉智宏: 没事，我可是...
+      Alice Smith: After school in the clubroom...
+      Player: Hey there...
     Supports spaces inside speaker names and ignores narrative colons at end-of-line
-    (like '声音越来越小：') via Top-2 frequency clustering.
+    (like 'She whispered:') via Top-2 frequency clustering.
     """
     # Optional leading bold markdown (**Name**: text) or plain (Name: text)
     cand_pat = re.compile(r'^(?:\*\*)?([^\r\n:：]{1,28}?)(?:\*\*)?\s*([:：])\s+(\S.*)$', re.M)

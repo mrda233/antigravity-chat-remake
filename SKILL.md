@@ -22,7 +22,7 @@ Trigger this skill whenever the user asks to:
    - Reads raw local logs directly (`transcript_full.jsonl` / `.db`) without needing a prior full TXT export.
    - Inspects **Turn 1 ONLY** for `@`-referenced or uploaded worldbook / character card / user persona / previous startup pack files (automatically ignoring standalone `对话示例` / example dialogue files).
    - Any files explicitly provided by the user in the current turn take precedence over Turn-1 auto-discovered files.
-2. **Mode 2 (External Corpus Mode)**: Target an external `.txt` or `.md` chat log via `--input <path>` (supports Antigravity novel `.txt`, SillyTavern colon-prefixed `.txt` including names with spaces like `锦 明日海:`, and Markdown chat logs), paired with user-supplied worldbook / character card / user persona files.
+2. **Mode 2 (External Corpus Mode)**: Target an external `.txt` or `.md` chat log via `--input <path>` (supports Antigravity novel `.txt`, SillyTavern colon-prefixed `.txt` including names with spaces like `Alice Smith:` or `林 小雨:`, and Markdown chat logs), paired with user-supplied worldbook / character card / user persona files.
 
 ## Rolling Memory Control (Default: ON)
 - **Rolling is enabled by default (`--rolling`)**: When a previous startup pack XML (`<worldbook>`, `<character_card>`, `<current_story_status>`, `<story_memory>`) is detected in Turn 1 (or supplied via `--prev-pack`), old milestones and memes are merged forward automatically.
