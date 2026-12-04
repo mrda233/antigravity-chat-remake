@@ -1,0 +1,465 @@
+# -*- coding: utf-8 -*-
+"""
+antigravity-chat-remake CLI
+Generate seamless, low-token roleplay continuation startup packs (.txt) from:
+  - Mode 1 (Native): Local Antigravity conversations (direct raw parsing, Turn-1 asset sniffing)
+  - Mode 2 (External): Exported .txt / .md chat logs (including SillyTavern .txt exports)
+
+Pure Python standard library (zero third-party dependencies).
+"""
+
+import os
+import sys
+import json
+import argparse
+import datetime
+import tempfile
+
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+REPO_ROOT = os.path.dirname(SCRIPT_DIR)
+TEMPLATE_PATH = os.path.join(REPO_ROOT, 'templates', 'startup_pack.xml.tmpl')
+DEFAULT_OUT_DIR = os.path.join(os.path.expanduser('~'), 'Desktop', 'Antigravity_Remakes')
+
+if SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, SCRIPT_DIR)
+
+from adapters import (  # noqa: E402
+    read_text_auto,
+    sanitize_filename,
+    discover_native_conversations,
+    load_native_conversation,
+    load_external_corpus,
+    classify_asset_file,
+    extract_xml_blocks,
+    has_startup_pack_xml,
+    strip_embedded_guardrails,
+    is_chaotic_inline_turn1,
+)
+from analyzer import (  # noqa: E402
+    analyze_style,
+    generate_style_rules_text,
+    build_compact_brief,
+    select_recent_dialogue,
+)
+
+
+def configure_console_encoding():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, 'reconfigure'):
+            try:
+                stream.reconfigure(encoding='utf-8', errors='replace')
+            except Exception:
+                pass
+
+
+def cmd_list(search_query=None):
+    rows = discover_native_conversations(search_query=search_query)
+    if not rows:
+        if search_query:
+            print(f"No Antigravity conversations matching '{search_query}'.")
+        else:
+            print("No local Antigravity conversations found.")
+        return 0
+
+    suffix = f" matching '{search_query}'" if search_query else ""
+    print(f"Found {len(rows)} conversation(s){suffix}:\n")
+    print(f"{'UUID':<36} | {'Updated':<16} | {'Project':<16} | Title")
+    print(f"{'-' * 36}-+-{'-' * 16}-+-{'-' * 16}-+-{'-' * 30}")
+    for r in rows:
+        proj = r['project'] if len(r['project']) <= 16 else r['project'][:15] + '…'
+        print(f"{r['id']:<36} | {r['updated']:<16} | {proj:<16} | {r['title']}")
+    return 0
+
+
+def _resolve_native_id(conv_id=None, title_query=None):
+    if conv_id:
+        return conv_id.strip().lower()
+    if not title_query:
+        raise ValueError("Mode 1 requires --id <uuid> or --title <keyword>.")
+    matches = discover_native_conversations(search_query=title_query)
+    if not matches:
+        raise ValueError(f"No local Antigravity conversation matched '{title_query}'.")
+    if len(matches) > 1:
+        print(f"[Info] Multiple matches for '{title_query}', picking newest: {matches[0]['title']} ({matches[0]['id']})")
+    return matches[0]['id']
+
+
+def _resolve_turn1_assets(conv_data, args):
+    """
+    Resolve worldbook, character_card, user_persona, and prev_pack XML using Turn 1 ONLY.
+    Priority: explicit CLI args > prev_pack XML > Turn-1 @ files > chaotic inline Turn 1.
+    Example dialogue files are explicitly ignored.
+    """
+    assets = {
+        'worldbook_files': [],
+        'card_file': None,
+        'user_persona_file': None,
+        'prev_pack_file': None,
+        'ignored_files': [],
+        'unclassified_files': [],
+        'inherited_xml': {},
+        'chaotic_turn1_text': '',
+    }
+
+    # 1. Inspect Turn-1 @-referenced files (only Turn 1!)
+    t1_worldbooks = []
+    t1_card = None
+    t1_user_persona = None
+    t1_prev_pack = None
+
+    for fp in conv_data.get('turn1_referenced_files', []):
+        cls = classify_asset_file(fp)
+        if cls in ('ignored_example', 'ignored_non_text'):
+            assets['ignored_files'].append({'path': fp, 'reason': cls})
+        elif cls == 'prev_pack':
+            t1_prev_pack = fp
+        elif cls == 'worldbook':
+            t1_worldbooks.append(fp)
+        elif cls == 'character_card' and not t1_card:
+            t1_card = fp
+        elif cls == 'user_persona' and not t1_user_persona:
+            t1_user_persona = fp
+        elif cls == 'unclassified':
+            assets['unclassified_files'].append(fp)
+
+    # 2. Check for previous XML startup pack (explicit --prev-pack > Turn-1 @ file > Turn-1 inline XML)
+    first_user_text = next((t['content'] for t in conv_data['turns'] if t['role'] == 'user'), '')
+    prev_xml = {}
+
+    if args.prev_pack:
+        p_abs = os.path.abspath(args.prev_pack)
+        assets['prev_pack_file'] = p_abs
+        prev_xml = extract_xml_blocks(read_text_auto(p_abs))
+    elif t1_prev_pack:
+        assets['prev_pack_file'] = t1_prev_pack
+        prev_xml = extract_xml_blocks(read_text_auto(t1_prev_pack))
+    elif has_startup_pack_xml(first_user_text):
+        prev_xml = extract_xml_blocks(first_user_text)
+
+    if prev_xml:
+        cleaned_prev = {}
+        for k, v in prev_xml.items():
+            cleaned_prev[k] = strip_embedded_guardrails(k, v)
+        assets['inherited_xml'] = cleaned_prev
+
+    # 3. Apply explicit CLI overrides (highest priority)
+    explicit_wbs = [os.path.abspath(p) for p in (args.worldbook or []) if p]
+    if explicit_wbs:
+        assets['worldbook_files'] = explicit_wbs
+    elif t1_worldbooks:
+        assets['worldbook_files'] = t1_worldbooks
+
+    if args.card:
+        assets['card_file'] = os.path.abspath(args.card)
+    elif t1_card:
+        assets['card_file'] = t1_card
+
+    if args.user_persona:
+        assets['user_persona_file'] = os.path.abspath(args.user_persona)
+    elif t1_user_persona:
+        assets['user_persona_file'] = t1_user_persona
+
+    # 4. Detect chaotic inline Turn 1 ONLY if we don't already have a clean card file or XML card
+    has_clean_card = bool(assets['card_file'] or assets['inherited_xml'].get('character_card'))
+    if not has_clean_card and is_chaotic_inline_turn1(first_user_text):
+        assets['chaotic_turn1_text'] = first_user_text
+
+    return assets
+
+
+def cmd_prepare(args):
+    if args.input:
+        conv_data = load_external_corpus(
+            args.input,
+            manual_user=args.user,
+            manual_char=args.char,
+        )
+    else:
+        cid = _resolve_native_id(conv_id=args.id, title_query=args.title)
+        conv_data = load_native_conversation(cid)
+        if args.user:
+            conv_data['user_name'] = args.user
+        if args.char:
+            conv_data['char_name'] = args.char
+
+    turns = conv_data['turns']
+    if not turns:
+        raise ValueError("Loaded conversation has 0 messages.")
+
+    user_name = conv_data['user_name']
+    char_name = conv_data['char_name']
+    rolling = args.rolling
+
+    assets = _resolve_turn1_assets(conv_data, args)
+    stats = analyze_style(turns, user_name=user_name, char_name=char_name)
+    style_rules = generate_style_rules_text(stats, char_name=char_name, user_name=user_name)
+    recent_dialogue = select_recent_dialogue(
+        turns,
+        user_name=user_name,
+        char_name=char_name,
+        speaker_style=conv_data['speaker_style'],
+        recent_pairs=args.recent_turns,
+    )
+    brief_md = build_compact_brief(
+        turns,
+        user_name=user_name,
+        char_name=char_name,
+        stats=stats,
+        prev_xml=assets['inherited_xml'],
+        rolling=rolling,
+        chaotic_turn1_text=assets['chaotic_turn1_text'],
+    )
+
+    slug = sanitize_filename(conv_data['title'])[:40]
+    ts_tag = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
+    workdir = os.path.abspath(args.workdir) if args.workdir else os.path.join(
+        tempfile.gettempdir(), 'antigravity_remake_work', f"{ts_tag}_{slug}"
+    )
+    os.makedirs(workdir, exist_ok=True)
+
+    brief_path = os.path.join(workdir, 'brief.md')
+    recent_path = os.path.join(workdir, 'recent_dialogue.txt')
+    style_path = os.path.join(workdir, 'style_rules.txt')
+    manifest_path = os.path.join(workdir, 'manifest.json')
+
+    with open(brief_path, 'w', encoding='utf-8') as f:
+        f.write(brief_md)
+    with open(recent_path, 'w', encoding='utf-8') as f:
+        f.write(recent_dialogue)
+    with open(style_path, 'w', encoding='utf-8') as f:
+        f.write(style_rules)
+
+    manifest = {
+        'mode': conv_data['mode'],
+        'format': conv_data['format'],
+        'source_id': conv_data['source_id'],
+        'title': conv_data['title'],
+        'user_name': user_name,
+        'char_name': char_name,
+        'speaker_style': conv_data['speaker_style'],
+        'rolling': rolling,
+        'total_messages': len(turns),
+        'stats': stats,
+        'assets': {
+            'worldbook_files': assets['worldbook_files'],
+            'card_file': assets['card_file'],
+            'user_persona_file': assets['user_persona_file'],
+            'prev_pack_file': assets['prev_pack_file'],
+            'ignored_files': assets['ignored_files'],
+            'unclassified_files': assets['unclassified_files'],
+            'has_inherited_xml': bool(assets['inherited_xml']),
+            'inherited_xml_keys': sorted(assets['inherited_xml'].keys()),
+            'needs_chaotic_turn1_strip': bool(assets['chaotic_turn1_text']),
+        },
+        'inherited_xml': assets['inherited_xml'],
+        'files': {
+            'brief': brief_path,
+            'recent_dialogue': recent_path,
+            'style_rules': style_path,
+            'manifest': manifest_path,
+        },
+    }
+    with open(manifest_path, 'w', encoding='utf-8') as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+    print("=== PREPARE COMPLETE ===")
+    print(f"Mode        : {manifest['mode']} ({manifest['format']})")
+    print(f"Title       : {manifest['title']}")
+    print(f"Speakers    : User='{user_name}' | Char='{char_name}'")
+    print(f"Rolling     : {'ON (merge & compress old memory)' if rolling else 'OFF (current volume only)'}")
+    print(
+        f"Style Stats : median={stats['char_median']} chars (target {stats['target_min']}-{stats['target_max']}), "
+        f"paras={stats['para_median']}, dial={int(stats['dialogue_ratio']*100)}%, "
+        f"POV={stats['pov']}, fmt={stats['narration_format']}"
+    )
+    print(f"Worldbooks  : {assets['worldbook_files'] or ('<inherited from prev XML>' if assets['inherited_xml'].get('worldbook') else 'None')}")
+    print(f"Char Card   : {assets['card_file'] or ('<inherited from prev XML>' if assets['inherited_xml'].get('character_card') else ('<needs chaotic Turn-1 strip>' if assets['chaotic_turn1_text'] else 'None'))}")
+    print(f"User Persona: {assets['user_persona_file'] or ('<inherited from prev XML>' if assets['inherited_xml'].get('user_persona') else 'None')}")
+    if assets['ignored_files']:
+        print(f"Ignored     : {[x['path'] for x in assets['ignored_files']]}")
+    if assets['unclassified_files']:
+        print(f"Unclassified: {assets['unclassified_files']}  <-- inspect head & pass explicitly to --assemble if needed")
+    print(f"\nManifest    : {manifest_path}")
+    print(f"Brief ({len(brief_md)} chars): {brief_path}")
+    print(f"Recent ({len(recent_dialogue)} chars): {recent_path}")
+    print(f"Style Rules : {style_path}")
+    return 0
+
+
+def _build_section(tag, header_lines, body):
+    body_clean = (body or '').strip()
+    if not body_clean:
+        return ""
+    header = "\n".join(line for line in header_lines if line)
+    if header:
+        return f"\n<{tag}>\n{header}\n\n{body_clean}\n</{tag}>\n"
+    return f"\n<{tag}>\n{body_clean}\n</{tag}>\n"
+
+
+def _unique_output_path(out_dir, base_name, overwrite=False):
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, base_name)
+    if overwrite or not os.path.exists(path):
+        return path
+    stem, ext = os.path.splitext(base_name)
+    idx = 2
+    while True:
+        cand = os.path.join(out_dir, f"{stem}_{idx}{ext}")
+        if not os.path.exists(cand):
+            return cand
+        idx += 1
+
+
+def cmd_assemble(args):
+    manifest = json.loads(read_text_auto(args.manifest))
+    summary = json.loads(read_text_auto(args.summary_json))
+
+    user_name = manifest['user_name']
+    char_name = manifest['char_name']
+    inherited = manifest.get('inherited_xml') or {}
+
+    # Worldbook resolution (CLI override > manifest files > inherited XML)
+    wb_files = [os.path.abspath(p) for p in (args.worldbook or []) if p] or manifest['assets'].get('worldbook_files') or []
+    if wb_files:
+        wb_body = "\n\n".join(read_text_auto(p).strip() for p in wb_files if read_text_auto(p).strip())
+    else:
+        wb_body = inherited.get('worldbook', '')
+
+    wb_note = (summary.get('worldbook_note') or '').strip()
+    wb_headers = [
+        "# 世界观、性格深层机制与背景设定集",
+        "【模块使用规则】：",
+        "1. 防文风污染：以下内容仅为客观背景与设定底座，严禁模仿本模块客观干瘪的说明书文风！",
+    ]
+    if wb_note:
+        wb_headers.append(f"2. 当前记忆/状态联动：{wb_note}")
+    worldbook_section = _build_section('worldbook', wb_headers, wb_body)
+
+    # User persona resolution
+    up_file = os.path.abspath(args.user_persona) if args.user_persona else manifest['assets'].get('user_persona_file')
+    up_body = read_text_auto(up_file).strip() if up_file else inherited.get('user_persona', '')
+    up_headers = [
+        f"# 用户角色设定：{user_name}",
+        f"【使用边界：仅供理解{user_name}的外貌、能力与性格底色。严禁替{user_name}生成台词、心理描写或决定下一步行动；严禁开启全知读心视角！】",
+    ]
+    user_persona_section = _build_section('user_persona', up_headers, up_body)
+
+    # Character card resolution (CLI override > manifest card file > inherited XML > LLM cleaned_character_card)
+    card_file = os.path.abspath(args.card) if args.card else manifest['assets'].get('card_file')
+    if card_file:
+        card_body = read_text_auto(card_file).strip()
+    elif inherited.get('character_card'):
+        card_body = inherited['character_card'].strip()
+    else:
+        card_body = (summary.get('cleaned_character_card') or '').strip()
+    card_headers = [
+        f"# 扮演角色完整设定：{char_name}",
+        f"【用户角色（{user_name}）交互边界：严禁替{user_name}生成台词、心理描写或决定下一步行动；严禁开启全知读心视角！】",
+    ]
+    character_card_section = _build_section('character_card', card_headers, card_body)
+
+    # Dynamic sections from LLM summary JSON
+    status_body = (summary.get('current_story_status') or '').strip()
+    current_story_status_section = _build_section('current_story_status', [], status_body)
+
+    memory_body = (summary.get('story_memory') or '').strip()
+    story_memory_section = _build_section('story_memory', [], memory_body)
+
+    # Style rules & verbatim recent dialogue
+    style_rules = (summary.get('style_rules_override') or '').strip() or read_text_auto(manifest['files']['style_rules']).strip()
+    recent_dialogue = read_text_auto(manifest['files']['recent_dialogue']).strip()
+
+    tmpl = read_text_auto(TEMPLATE_PATH)
+    final_text = tmpl.format(
+        char_name=char_name,
+        user_name=user_name,
+        worldbook_section=worldbook_section,
+        user_persona_section=user_persona_section,
+        character_card_section=character_card_section,
+        current_story_status_section=current_story_status_section,
+        story_memory_section=story_memory_section,
+        style_rules=style_rules,
+        recent_dialogue=recent_dialogue,
+    )
+
+    out_dir = os.path.abspath(args.out) if args.out else DEFAULT_OUT_DIR
+    today = datetime.datetime.now().strftime('%Y-%m-%d')
+    if args.filename:
+        fname = args.filename if args.filename.lower().endswith('.txt') else f"{args.filename}.txt"
+    else:
+        vol_suffix = f"_{sanitize_filename(args.volume)}" if args.volume else "_remake"
+        fname = f"{today}_{sanitize_filename(manifest['title'])}{vol_suffix}.txt"
+
+    out_path = _unique_output_path(out_dir, fname, overwrite=args.overwrite)
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write(final_text)
+
+    est_tokens = int(len(final_text) * 0.75)
+    print("=== ASSEMBLE COMPLETE ===")
+    print(f"Output File : {out_path}")
+    print(f"Total Chars : {len(final_text)} chars (~{est_tokens} tokens)")
+    return 0
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        description="antigravity-chat-remake: Generate seamless RP continuation startup packs (.txt)."
+    )
+    parser.add_argument('--list', action='store_true', help='List all local Antigravity conversations.')
+    parser.add_argument('--search', type=str, help='Search local Antigravity conversations by keyword.')
+
+    parser.add_argument('--prepare', action='store_true', help='Step 1: Parse chat, compute style stats, and build compact brief.')
+    parser.add_argument('--assemble', action='store_true', help='Step 2: Losslessly assemble final startup pack .txt from manifest + LLM summary JSON.')
+
+    # Mode 1 / Mode 2 input selectors
+    parser.add_argument('--id', type=str, help='Mode 1: Antigravity conversation UUID.')
+    parser.add_argument('--title', type=str, help='Mode 1: Antigravity conversation title keyword.')
+    parser.add_argument('--input', type=str, help='Mode 2: External .txt or .md chat log path.')
+
+    # Asset overrides (shared by prepare & assemble)
+    parser.add_argument('--worldbook', action='append', help='Explicit worldbook .txt/.md path (repeatable).')
+    parser.add_argument('--card', type=str, help='Explicit character card .txt/.md path.')
+    parser.add_argument('--user-persona', type=str, help='Explicit user persona .txt/.md path.')
+    parser.add_argument('--prev-pack', type=str, help='Explicit previous startup pack .txt for rolling memory.')
+
+    # Options
+    parser.add_argument('--user', type=str, help='Manual user/protagonist name override.')
+    parser.add_argument('--char', type=str, help='Manual AI character name override.')
+    parser.add_argument('--rolling', dest='rolling', action='store_true', default=True, help='Enable infinite rolling memory merge (default: ON).')
+    parser.add_argument('--no-rolling', dest='rolling', action='store_false', help='Disable rolling old memory; summarize only current volume.')
+    parser.add_argument('--recent-turns', type=int, default=2, help='Number of clean tail User+AI pairs to preserve verbatim (default: 2).')
+    parser.add_argument('--workdir', type=str, help='Working directory for intermediate manifest/brief files.')
+
+    # Assemble-specific args
+    parser.add_argument('--manifest', type=str, help='Path to manifest.json produced by --prepare.')
+    parser.add_argument('--summary-json', type=str, help='Path to summary.json authored by the Agent.')
+    parser.add_argument('--out', type=str, help=f'Output directory (default: {DEFAULT_OUT_DIR}).')
+    parser.add_argument('--filename', type=str, help='Custom output filename.')
+    parser.add_argument('--volume', type=str, help='Optional volume label suffix (e.g. 第二卷启动包).')
+    parser.add_argument('--overwrite', action='store_true', help='Overwrite existing output file instead of auto-numbering.')
+
+    return parser
+
+
+def main():
+    configure_console_encoding()
+    parser = build_parser()
+    args = parser.parse_args()
+
+    if args.list:
+        return cmd_list()
+    if args.search:
+        return cmd_list(search_query=args.search)
+    if args.prepare:
+        return cmd_prepare(args)
+    if args.assemble:
+        if not args.manifest or not args.summary_json:
+            parser.error("--assemble requires --manifest and --summary-json.")
+        return cmd_assemble(args)
+
+    parser.print_help()
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

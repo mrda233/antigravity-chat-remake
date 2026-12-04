@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.remake_work/
+*.tmp
+.DS_Store
+Thumbs.db
