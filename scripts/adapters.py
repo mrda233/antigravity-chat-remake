@@ -82,6 +82,13 @@ def sanitize_filename(name):
     return cleaned[:80] if cleaned else 'Untitled'
 
 
+def normalize_speaker_key(name):
+    """Normalize speaker names for tolerant matching (ignores spaces & case, e.g. '锦 明日海' == '锦明日海')."""
+    if not name:
+        return ""
+    return re.sub(r'[\s\u3000]+', '', name).strip().lower()
+
+
 def normalize_local_path(raw_path):
     if not raw_path:
         return ""
@@ -789,21 +796,38 @@ def _parse_colon_prefix_txt(text, manual_user=None, manual_char=None):
     if len(candidates) < 2:
         return None
 
-    if manual_user and manual_char:
-        allowed = {manual_user.strip(), manual_char.strip()}
-    else:
-        counts = Counter(c[2] for c in candidates)
-        top_items = counts.most_common(4)
-        # Pick top 2 speakers; handle case where manual_user OR manual_char was given
-        allowed = set()
-        if manual_user:
-            allowed.add(manual_user.strip())
-        if manual_char:
-            allowed.add(manual_char.strip())
-        for name, _ in top_items:
-            if len(allowed) >= 2:
-                break
-            allowed.add(name)
+    counts = Counter(c[2] for c in candidates)
+    norm_to_actual = {}
+    for actual_name, _ in counts.most_common():
+        nk = normalize_speaker_key(actual_name)
+        norm_to_actual.setdefault(nk, actual_name)
+
+    def _resolve_manual(m_name):
+        if not m_name:
+            return None
+        nk = normalize_speaker_key(m_name)
+        if nk in norm_to_actual:
+            return norm_to_actual[nk]
+        # Substring fallback if one side has an extra surname/nickname space variant
+        for k_norm, actual in norm_to_actual.items():
+            if nk and k_norm and (nk in k_norm or k_norm in nk):
+                return actual
+        return None
+
+    resolved_u = _resolve_manual(manual_user)
+    resolved_c = _resolve_manual(manual_char)
+
+    allowed = set()
+    if resolved_u:
+        allowed.add(resolved_u)
+    if resolved_c:
+        allowed.add(resolved_c)
+
+    # Always ensure we have top-2 real speakers even if a manual hint didn't match verbatim
+    for actual_name, _ in counts.most_common(4):
+        if len(allowed) >= 2:
+            break
+        allowed.add(actual_name)
 
     turn_starts = [c for c in candidates if c[2] in allowed]
     if len(turn_starts) < 2:
@@ -849,10 +873,27 @@ def _assign_roles_to_raw_turns(parsed, manual_user=None, manual_char=None):
     user_name = None
     char_name = None
 
-    if hint_user and hint_user in speakers:
-        user_name = hint_user
-    if hint_char and hint_char in speakers:
-        char_name = hint_char
+    def _match_speaker(hint):
+        if not hint:
+            return None
+        if hint in speakers:
+            return hint
+        hn = normalize_speaker_key(hint)
+        for sp in speakers:
+            if normalize_speaker_key(sp) == hn:
+                return sp
+        for sp in speakers:
+            sn = normalize_speaker_key(sp)
+            if hn and sn and (hn in sn or sn in hn):
+                return sp
+        return None
+
+    matched_u = _match_speaker(hint_user)
+    matched_c = _match_speaker(hint_char)
+    if matched_u:
+        user_name = matched_u
+    if matched_c and matched_c != user_name:
+        char_name = matched_c
 
     for sp in speakers:
         low = sp.lower()

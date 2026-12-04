@@ -34,24 +34,28 @@ Trigger this skill whenever the user asks to:
 
 > **Important**: Never read a giant 50k–200k chat log line-by-line into context! Always run `--prepare` first so Python builds the compact `brief.md` (~10k–24k chars).
 
-### Step 1: Locate Working Python & Script
-- Script path: `scripts/remake_chat.py` relative to this `SKILL.md`.
-- On Windows, prefer a real Python 3 interpreter (avoid Microsoft Store `WindowsApps\python.exe` stub) and pass `-X utf8` when running Python.
+### Step 1: Invoke via Built-in Launcher (Zero Environment Probing!)
+- **On Windows (REQUIRED)**: Do **NOT** waste turns running `where.exe python` or probing PATH! Directly invoke the built-in launcher `scripts/run_remake.ps1` (relative to this `SKILL.md`), which automatically skips the Microsoft Store `WindowsApps\python.exe` stub, resolves the real Python 3 interpreter in `<50ms`, and passes `-X utf8`:
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_scripts>/run_remake.ps1" <args...>
+  ```
+- **On macOS / Linux**: Invoke `python3 -X utf8 "<abs_path_to_scripts>/remake_chat.py" <args...>`.
 
 ### Step 2: Discover (Mode 1 Only) & Run `--prepare`
 - If Mode 1 and UUID is unknown, locate it first:
-  ```bash
-  python -X utf8 <script_path> --search "<title_keyword>"
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_scripts>/run_remake.ps1" --search "<title_keyword>"
   ```
 - Run `--prepare`:
   - **Mode 1 example**:
-    ```bash
-    python -X utf8 <script_path> --prepare --id <uuid> --worldbook "<wb_path>" --card "<card_path>"
+    ```powershell
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_scripts>/run_remake.ps1" --prepare --id <uuid> --worldbook "<wb_path>" --card "<card_path>"
     ```
   - **Mode 2 example (e.g., SillyTavern `.txt`)**:
-    ```bash
-    python -X utf8 <script_path> --prepare --input "<chat.txt>" --worldbook "<wb_path>" --card "<card_path>" --user "<user_name>" --char "<char_name>"
+    ```powershell
+    powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_scripts>/run_remake.ps1" --prepare --input "<chat.txt>" --worldbook "<wb_path>" --card "<card_path>"
     ```
+  - **Tip on `--user` / `--char`**: Prefer omitting `--user` and `--char` on the first run so the parser auto-detects exact speaker prefixes from the log (whitespace-tolerant matching is built in if you do pass them).
   - Add `--no-rolling` ONLY if the user explicitly asks to disable rolling memory.
   - Omit `--worldbook` / `--card` / `--user-persona` if relying on Mode 1 Turn-1 auto-discovery.
 
@@ -92,8 +96,8 @@ Then write a UTF-8 JSON file (`summary.json` in the same `workdir`) with the fol
 ### Step 4: Run `--assemble` & Report
 Run `--assemble` to losslessly merge all static assets, `summary.json`, auto-detected `style_rules.txt`, and verbatim `recent_dialogue.txt` into the final `.txt` (default output directory: `Desktop/Antigravity_Remakes/`):
 
-```bash
-python -X utf8 <script_path> --assemble --manifest "<workdir>/manifest.json" --summary-json "<workdir>/summary.json"
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_scripts>/run_remake.ps1" --assemble --manifest "<workdir>/manifest.json" --summary-json "<workdir>/summary.json"
 ```
 
 Pass `--volume "第二卷启动包"`, `--out "<custom_dir>"`, `--overwrite`, or reclassified `--worldbook`/`--card`/`--user-persona` paths as appropriate.
