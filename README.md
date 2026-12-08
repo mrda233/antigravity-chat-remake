@@ -146,6 +146,18 @@ antigravity-chat-remake/
 
 ---
 
+### 致谢、项目关系与授权条款
+
+本项目与以下两个项目构成清晰的上游演进与功能互补关系：
+
+1. **[william00115511/antigravity-chat-exporter-skill](https://github.com/william00115511/antigravity-chat-exporter-skill)**（上游原版，MIT License）：提供 Antigravity 本地 SQLite 数据库（`.db`）、Protobuf `steps` 二进制结构与 `transcript_full.jsonl` 日志的底层解析与工作区映射框架，感谢原作者的开源贡献。
+2. **[mrda233/antigravity-chat-exporter-novel](https://github.com/mrda233/antigravity-chat-exporter-novel)**（姊妹项目，MIT License）：基于上游原版二次开发，专注 **长篇对话归档与电子书 / 墨水屏阅读**（支持 Markdown、小说 TXT、墨水屏优化 EPUB、整轮分章、首句设定序章拆分与插图压缩）。
+3. **[mrda233/antigravity-chat-remake](https://github.com/mrda233/antigravity-chat-remake)**（本项目，MIT License）：从上述项目的底层会话解析能力中剥离出零依赖的轻量读取层，专注 **角色扮演对话的低消耗换卷重开、里程碑分层滚动记忆、梗词典 Upsert 合并与跨平台（含 SillyTavern 酒馆）续写启动包生成**。
+
+- 本项目继续采用 **MIT License** 开源授权，保留原始版权与授权声明，详见 [LICENSE](LICENSE)。
+
+---
+
 <br>
 
 # English
@@ -192,5 +204,10 @@ Open a **fresh blank Antigravity conversation** (to avoid paying the old chat's 
 
 Output files are saved to `~/Desktop/Antigravity_Remakes/` by default.
 
-### License
-Released under the **MIT License**. See [LICENSE](LICENSE) for details.
+### Related Projects, Credits & License
+This project sits in a clear lineage and complementary relationship with two related repositories:
+1. **[william00115511/antigravity-chat-exporter-skill](https://github.com/william00115511/antigravity-chat-exporter-skill)** *(Upstream Original, MIT License)* — Created the foundational Antigravity local SQLite (`.db`), Protobuf `steps`, and `transcript_full.jsonl` extraction framework.
+2. **[mrda233/antigravity-chat-exporter-novel](https://github.com/mrda233/antigravity-chat-exporter-novel)** *(Sister Project, MIT License)* — An enhanced fork of the upstream exporter tailored for **long-form archiving and e-book / e-ink reading** (MD / TXT / E-ink EPUB, turn-atomic chaptering, opening-prompt prologue splitting, and grayscale image bundling).
+3. **[mrda233/antigravity-chat-remake](https://github.com/mrda233/antigravity-chat-remake)** *(This Project, MIT License)* — Distills the native local conversation reader into a zero-dependency stdlib adapter and focuses on **low-token roleplay continuation startup packs, milestone-tiered rolling memory, meme/motif upsert deduplication, and cross-platform (including SillyTavern) migration**.
+
+Released under the **MIT License**, retaining upstream copyright and permission notices. See [LICENSE](LICENSE) for details.
