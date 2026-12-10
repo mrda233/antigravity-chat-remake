@@ -19,6 +19,7 @@ IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".gif", ".bmp", ".avif"
 
 # Strong RP opening signals (Vol 1 opening directives & Vol 2+ XML startup packs)
 RP_OPENING_PATTERNS = [
+    re.compile(r"^\s*Write\s+.{1,40}?'s\s+next\s+reply\s+in\s+a\s+fictional\s+chat\b", re.I),
     re.compile(r"^\s*(?:请|请你)?扮演.{0,40}?(?:和我对话|与我.*?(?:对话|角色扮演)|进行沉浸式角色扮演)", re.I),
     re.compile(r"开场提示词为\s*[:：]", re.I),
     re.compile(r"沉浸式角色扮演对话", re.I),
