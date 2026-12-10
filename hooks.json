@@ -1,0 +1,11 @@
+{
+  "roleplay-helper-detector": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "scripts\\run_python.cmd scripts\\hook_pre_invocation.py",
+        "timeout": 5
+      }
+    ]
+  }
+}

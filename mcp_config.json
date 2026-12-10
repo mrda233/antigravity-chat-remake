@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "rp": {
+      "command": "cmd",
+      "args": [
+        "/d",
+        "/c",
+        "scripts\\run_python.cmd",
+        "-u",
+        "scripts\\mcp_server.py",
+        "--plugin-root",
+        "${PLUGIN_ROOT}",
+        "--data-dir",
+        "${PLUGIN_DATA}"
+      ]
+    }
+  }
+}

@@ -1,5 +1,5 @@
 ---
-name: antigravity-chat-remake
+name: roleplay-remake
 description: "Generate low-token, high-fidelity roleplay continuation startup packs (.txt) from Antigravity native conversations or external .txt/.md chat logs (including SillyTavern exports), featuring automatic style/POV detection, milestone-tiered rolling memory, and meme/motif upsert deduplication."
 ---
 
@@ -35,11 +35,11 @@ Trigger this skill whenever the user asks to:
 > **Important**: Never read a giant 50k–200k chat log line-by-line into context! Always run `--prepare` first so Python builds the compact `brief.md` (~10k–24k chars).
 
 ### Step 1: Invoke via Built-in Launcher (Zero Environment Probing!)
-- **On Windows (REQUIRED)**: Do **NOT** waste turns running `where.exe python` or probing PATH! Directly invoke the built-in launcher `scripts/run_remake.ps1` (relative to this `SKILL.md`), which automatically skips the Microsoft Store `WindowsApps\python.exe` stub, resolves the real Python 3 interpreter in `<50ms`, and passes `-X utf8`:
+- **On Windows (REQUIRED)**: Do **NOT** waste turns running `where.exe python` or probing PATH! Directly invoke the built-in launcher `../../scripts/run_remake.ps1` (relative to this `SKILL.md`, inside the plugin's `scripts/` folder), which automatically skips the Microsoft Store `WindowsApps\python.exe` stub, resolves the real Python 3 interpreter in `<50ms`, and passes `-X utf8`:
   ```powershell
-  powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_scripts>/run_remake.ps1" <args...>
+  powershell -NoProfile -ExecutionPolicy Bypass -File "<abs_path_to_plugin_scripts>/run_remake.ps1" <args...>
   ```
-- **On macOS / Linux**: Invoke `python3 -X utf8 "<abs_path_to_scripts>/remake_chat.py" <args...>`.
+- **On macOS / Linux**: Invoke `python3 -X utf8 "<abs_path_to_plugin_scripts>/remake_chat.py" <args...>`.
 
 ### Step 2: Discover (Mode 1 Only) & Run `--prepare`
 - If Mode 1 and UUID is unknown, locate it first:

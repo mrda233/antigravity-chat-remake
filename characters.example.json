@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "characters": [
+    {
+      "id": "character_a",
+      "name": "角色A",
+      "full_name": "角色完整姓名",
+      "aliases": [
+        "角色完整姓名",
+        "角色A",
+        "CharacterA"
+      ],
+      "accent": "#a78bfa",
+      "subtitle": "身份或场景标签",
+      "folder": "角色A",
+      "extra_dirs": []
+    }
+  ]
+}
