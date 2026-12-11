@@ -58,8 +58,8 @@ def analyze_style(turns, user_name='用户', char_name='角色'):
             'char_median': 1200,
             'char_p25': 900,
             'char_p75': 1500,
-            'target_min': 1000,
-            'target_max': 1600,
+            'target_min': 700,
+            'target_max': 1400,
             'para_median': 12,
             'para_p25': 9,
             'para_p75': 15,
@@ -81,9 +81,9 @@ def analyze_style(turns, user_name='用户', char_name='角色'):
     char_p25 = _percentile(lens, 0.25)
     char_p75 = _percentile(lens, 0.75)
 
-    # Round target range nicely to nearest 50/100
-    t_min = max(200, int(round(min(char_p25, char_med * 0.85) / 50.0) * 50))
-    t_max = max(t_min + 200, int(round(max(char_p75, char_med * 1.15) / 50.0) * 50))
+    # Round elastic target range (60%-115% of median) to nearest 50 with a safe floor
+    t_min = max(250, int(round((char_med * 0.60) / 50.0) * 50))
+    t_max = max(t_min + 200, int(round((char_med * 1.15) / 50.0) * 50))
 
     paras = sorted(len([p for p in c.split('\n') if p.strip()]) for c in clean_ai)
     para_med = _percentile(paras, 0.5)
@@ -167,16 +167,18 @@ def generate_style_rules_text(stats, char_name='角色', user_name='用户'):
 
     dial_pct = int(round(stats['dialogue_ratio'] * 100))
     narr_pct = max(0, 100 - dial_pct)
-    p_min = max(3, stats['para_p25'])
-    p_max = max(p_min + 2, stats['para_p75'])
 
     return (
-        "# 叙事规范与篇幅铁律（自动对齐原对话真实文风 · 最高执行优先级）\n"
-        f"1. **视角与排版**：{pov_desc}{fmt_desc}\n"
-        f"2. **篇幅与吐字密度**：单次回复保持充沛细腻的叙事张力，篇幅稳定控制在 **{stats['target_min']}–{stats['target_max']} 汉字**（约 **{p_min}–{p_max} 个自然段**）；"
-        f"叙述描写约占 **{narr_pct}%**，台词约占 **{dial_pct}%**，高频交替推进。哪怕我的输入只有简短一两句，也要充分展开微表情、动作细节、感官反应与内心戏，绝不草率收尾。\n"
-        "3. **里程碑与专属梗回调**：当场景与前文延续或触发关联情绪/物品时，自然调用 `<current_story_status>` 中的专属梗或 `<story_memory>` 中的具体里程碑事件，严禁只写笼统的“就像之前那样”。\n"
-        "4. **结尾互动钩子**：每轮末尾留出自然的情绪推进、神态反差或下一步互动邀请，让剧情与日常自然流淌。"
+        "# 叙事风格与排版规范（自动对齐原对话真实文风）\n"
+        f"1. **视角与排版（硬性格式要求）**：{pov_desc}{fmt_desc}\n"
+        f"2. **篇幅基准与节奏弹性**：延续前文叙事密度，单轮回复的参考篇幅约为 **{stats['target_min']}–{stats['target_max']} 汉字**"
+        f"（叙述描写约占 **{narr_pct}%**，台词约占 **{dial_pct}%**），以保持长对话的质感稳定、避免后期篇幅萎缩。"
+        "具体字数随当下场景张力自然伸缩：轻松日常或简短过渡回合可贴近下限保持利落，无需硬凑注水；核心情感推进或高张力场景可顺势充分展开、自然超出上限。\n"
+        "3. **防复读与去机械化**：严禁在回复开头原样照抄或大段复述用户的整句输入来凑篇幅；"
+        "微表情、标志性外貌特征与肢体细节应贴合当下情绪自然流露，避免每轮机械盘点全部特征，也避免连续多轮复用完全相同的拟声词、比喻或句式模板。\n"
+        "4. **记忆与梗的克制回调**：仅当当前场景、物品或话题自然触发联想时，按需点缀 **0–1 处**最贴切的 `<current_story_status>` 专属梗或 `<story_memory>` 里程碑事件，无需每轮硬塞；"
+        "严禁单轮串联盘点多条设定，也不要连续两轮重复同一段回忆。一旦提及，请落到具体画面或感受，避免笼统地写“就像之前那样”。\n"
+        "5. **自然收尾与留白**：视剧情氛围自然结束本轮回复，可顺势推进动作、抛出话题，也可以安静接住情绪、适度留白，无需每轮末尾刻意制造钩子或强行发起邀请。"
     )
 
 
@@ -265,7 +267,7 @@ def build_compact_brief(
     if rolling and prev_xml:
         lines.append("## 【上卷继承记忆（供增量合并与分层里程碑压缩）】")
         if prev_xml.get('current_story_status'):
-            lines.append("### 上卷 `<current_story_status>`（请对旧梗执行 Upsert 去重合并，只更新变动/演变的梗与最新状态）：")
+            lines.append("### 上卷 `<current_story_status>`（合并旧梗时去重并只更新演变内容与最新状态；输出标题请用自然措辞如「按需自然调用」，切勿写入 Upsert 等工程术语）：")
             lines.append(prev_xml['current_story_status'])
             lines.append("")
         if prev_xml.get('story_memory'):

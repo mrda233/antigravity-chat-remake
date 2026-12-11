@@ -16,11 +16,16 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".gif", ".bmp", ".avif"}
+DETECTOR_VERSION = 2
 
 # Strong RP opening signals (Vol 1 opening directives & Vol 2+ XML startup packs)
 RP_OPENING_PATTERNS = [
-    re.compile(r"^\s*Write\s+.{1,40}?'s\s+next\s+reply\s+in\s+a\s+fictional\s+chat\b", re.I),
+    re.compile(r"^\s*Write\s+.{1,40}?'s\s+next\s+reply\s+in\s+a\s+fictional\s+(?:chat|roleplay|story|conversation)\b", re.I),
+    re.compile(r"^\s*\[(?:System\s+Command\s*:\s*)?Roleplay\s+Initialization\]", re.I),
     re.compile(r"^\s*(?:请|请你)?扮演.{0,40}?(?:和我对话|与我.*?(?:对话|角色扮演)|进行沉浸式角色扮演)", re.I),
+    re.compile(r"(?:进行|开始)(?:一场|一段)?(?:深度|沉浸式)?角色扮演", re.I),
+    re.compile(r"请完全代入以下角色设定", re.I),
+    re.compile(r"===\s*角色设定开始\s*===", re.I),
     re.compile(r"开场提示词为\s*[:：]", re.I),
     re.compile(r"沉浸式角色扮演对话", re.I),
     re.compile(r"无缝承接.*?<recent_dialogue>", re.I | re.S),
@@ -315,7 +320,7 @@ def detect_rp_and_character(turn1_text: str, characters: List[Dict[str, Any]]) -
         }
 
     head = text[:320]
-    head_short = text[:140]
+    head_short = text[:200]
 
     has_rp_opening = any(pat.search(head) for pat in RP_OPENING_PATTERNS)
     xml_hits = sum(1 for tag in XML_RP_TAGS if tag in text.lower())
@@ -396,6 +401,7 @@ def resolve_conversation_session(
     cached = cache.get(conversation_id)
     need_detect = (
         not isinstance(cached, dict)
+        or cached.get("detector_version") != DETECTOR_VERSION
         or (cached.get("is_rp") and cached.get("character_id") not in char_ids)
     )
 
@@ -409,6 +415,7 @@ def resolve_conversation_session(
         if result.get("reason") != "empty_turn1":
             cache[conversation_id] = {
                 **result,
+                "detector_version": DETECTOR_VERSION,
                 "cached_at": int(time.time()),
             }
             if len(cache) > 300:

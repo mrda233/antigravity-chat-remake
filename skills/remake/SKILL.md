@@ -77,7 +77,8 @@ Then write a UTF-8 JSON file (`summary.json` in the same `workdir`) with the fol
 #### Strict Authoring Rules for `summary.json`:
 1. **`current_story_status` — Latest State + Meme/Motif Upsert Deduplication**
    - **Section 1: 当前最新状态** — Overwrite (do NOT stack obsolete states!) with current time/location, active relationship milestone, outfit/physical state, any active special plot status (e.g., amnesia curse, cohabitation, unresolved promises/tasks).
-   - **Section 2: 专属梗、暗语、敏感带与道具服饰词典（增量去重 Upsert）** —
+   - **Section 2: `## 2. 专属梗、暗语、敏感带与道具服饰词典（按需自然调用）`** —
+     - Use a clean narrative heading (NEVER leak engineering terms like `Upsert` or `增量去重` into the output heading).
      - If rolling from a previous volume: **KEEP unchanged recurring memes verbatim without duplicating them; MERGE duplicates; APPEND evolutions only when a meme gained a new variant; DROP completely obsolete temporary items**.
      - Focus on iconic inside jokes, nicknames, props, outfits, and emotional hooks that make the character feel alive and remember the player.
 2. **`story_memory` — Milestone-Only Tiered Compression (NO Mundane Filler!)**
