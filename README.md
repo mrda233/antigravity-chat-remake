@@ -101,6 +101,28 @@ antigravity-roleplay-helper/
 
 ---
 
+### 开发避坑指南（Antigravity MCP App 侧边栏）
+
+#### 坑点：重启 Antigravity 后，右侧 `aux_pane` 侧边栏标签页丢失并退回系统默认
+
+- **典型现象**：
+  - 导入多张内容较丰富的酒馆 V2 角色卡后，新建/派生对话中打开的「RP 立绘」侧边栏在重启 Antigravity 后消失，直接退回系统默认边栏；
+  - 早期角色库还很小时打开过的老对话重启仍能留住，但只要在老对话里把该标签**关闭再重新打开**，下次重启后也会一起丢失；
+  - 同环境下对比体积更小的 MCP App 侧边栏插件（入口返回约 13 KB），同样开关插件、重开标签并重启，侧边栏始终能够正常拉起。
+- **代码级根因**：
+  - Antigravity 宿主会将 `aux_pane` 入口工具的 `CallToolResult` 持久化到标签状态中用于重启恢复，且存在**体积阈值（实测超过 ~64 KB 即会丢弃/失效）**。
+  - 早期实现将全库角色卡的完整 `description / worldbook / mes_example / greetings` 直接塞进了入口工具 `open_rp_portrait` 的 `structuredContent`：仅存少量轻量角色时返回约 **5 KB**（正常）；导入两张约 36~38 KB 的大型 V2 角色卡后，返回体直接飙升至 **79,846 字节（~80 KB）**，导致所有新写入该入口结果的侧边栏标签在重启时被宿主丢弃。
+- **正确做法（开发铁律）**：
+  1. **入口工具返回必须恒定轻量（建议 `< 1 KB`）**：`scripts/mcp_server.py` 中的 `tool_open_rp_portrait` 只返回最小就绪信号与会话摘要（`{"ready": true, "active_session": ...}`，实测仅 **465 字节**，无论后续存多少张大卡都不会膨胀）。
+  2. **完整数据改由前端按需拉取**：`ui/portrait_app.html` 在 `ontoolresult` 收到 `ready` 信号（或初始化完成）后，立刻通过 `visibility: ["app"]` 的 `get_state` 工具拉取完整角色库，不占用宿主侧边栏标签的持久化配额。
+  3. **统一使用 `${PLUGIN_ROOT}` 绝对占位符**：`mcp_config.json` 中显式写明 `${PLUGIN_ROOT}\scripts\run_python.cmd` 与 `${PLUGIN_ROOT}\scripts\mcp_server.py`，避免重启恢复时因工作目录差异导致拉起失败。
+- **复测验证步骤**：
+  1. 修改后先重启一次 Antigravity，使新版 `mcp_server.py` 与 `mcp_config.json` 生效；
+  2. 在此前重启会掉标签的对话中重新打开「RP 立绘」（用 465 B 轻量结果刷新该标签状态）；
+  3. 再次重启 Antigravity，确认侧边栏标签页稳定保留。
+
+---
+
 ### 致谢、项目关系与授权条款
 
 1. **[william00115511/antigravity-chat-exporter-skill](https://github.com/william00115511/antigravity-chat-exporter-skill)**（上游原版，MIT License）：提供 Antigravity 本地 SQLite（`.db`）、Protobuf `steps` 与 `transcript_full.jsonl` 日志解析思路。
@@ -140,6 +162,11 @@ git clone https://github.com/mrda233/antigravity-roleplay-helper.git "$env:USERP
 # macOS / Linux
 git clone https://github.com/mrda233/antigravity-roleplay-helper.git ~/.gemini/config/plugins/antigravity-roleplay-helper
 ```
+
+### Developer Pitfalls (Antigravity MCP App Side Pane)
+
+- **Side-pane tab disappearing after Antigravity restart**: Antigravity persists the `aux_pane` entrypoint tool's `CallToolResult` to restore side-pane tabs across restarts, subject to a payload size ceiling (observed to drop once the payload exceeds ~64 KB). Returning the entire V2 character library (descriptions, worldbooks, greetings, etc. — easily ~80 KB+ after importing a couple of large cards) from `open_rp_portrait` causes newly opened or reopened side-pane tabs to be discarded on restart.
+  - **Fix / Rule**: Keep the entrypoint tool payload tiny (`< 1 KB`, e.g., `{"ready": true, "active_session": ...}` — **465 bytes** here), and hydrate the full character library immediately from the frontend via the app-only `get_state` tool (`visibility: ["app"]`). Also use `${PLUGIN_ROOT}` placeholders in `mcp_config.json` rather than relative script paths.
 
 ### Credits & License
 Built upon [antigravity-chat-remake](https://github.com/mrda233/antigravity-chat-remake), complementary to [antigravity-chat-exporter-novel](https://github.com/mrda233/antigravity-chat-exporter-novel), and inspired by the native log/DB parsing foundation of [william00115511/antigravity-chat-exporter-skill](https://github.com/william00115511/antigravity-chat-exporter-skill). Released under the **MIT License** — see [LICENSE](LICENSE).
