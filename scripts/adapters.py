@@ -163,10 +163,24 @@ def extract_xml_blocks(text):
     return found
 
 
+def extract_character_id_attr(text):
+    """Extract character_id attribute from XML tags such as <character_card character_id='...'>."""
+    if not text:
+        return None
+    m = re.search(
+        r'<(?:character_card|roleplay_session|worldbook)\b[^>]*\bcharacter_id\s*=\s*["\']([^"\']+)["\']',
+        text,
+        flags=re.I,
+    )
+    return m.group(1).strip() if m and m.group(1).strip() else None
+
+
 def has_startup_pack_xml(text):
     blocks = extract_xml_blocks(text)
     core_hits = sum(1 for k in ('worldbook', 'character_card', 'story_memory', 'current_story_status') if k in blocks)
-    return core_hits >= 2
+    if core_hits >= 2:
+        return True
+    return 'character_card' in blocks and ('style_and_length_rules' in blocks or 'recent_dialogue' in blocks)
 
 
 def strip_embedded_guardrails(tag, content):
@@ -945,12 +959,27 @@ def infer_names_from_turns(turns, title=''):
     char_name = None
 
     first_user = next((t['content'] for t in turns if t['role'] == 'user' and t['content']), '')
+    # Check standard XML startup pack header line first:
+    # "Write {char_name}'s next reply in a fictional chat between {char_name} and {user_name}."
+    m_hdr = re.search(
+        r"^\s*Write\s+(.{1,40}?)'s\s+next\s+reply\s+in\s+a\s+fictional\s+(?:chat|roleplay|story|conversation)\s+between\s+.{1,40}?\s+and\s+([^\r\n.。]+)[.。]?",
+        first_user[:300],
+        flags=re.I,
+    )
+    if m_hdr:
+        c_cand = m_hdr.group(1).strip()
+        u_cand = m_hdr.group(2).strip()
+        if c_cand and c_cand.lower() not in NAME_STOPWORDS:
+            char_name = c_cand
+        if u_cand and u_cand.lower() not in NAME_STOPWORDS:
+            user_name = u_cand
     # Look for "# 角色名称\nXXX" or "扮演XXX"
-    m = re.search(r'#\s*角色名称\s*\n+\s*([^\r\n(（]+)', first_user)
-    if m:
-        cand = m.group(1).strip()
-        if cand and cand.lower() not in NAME_STOPWORDS:
-            char_name = cand
+    if not char_name:
+        m = re.search(r'#\s*角色名称\s*\n+\s*([^\r\n(（]+)', first_user)
+        if m:
+            cand = m.group(1).strip()
+            if cand and cand.lower() not in NAME_STOPWORDS:
+                char_name = cand
     if not char_name:
         m = re.search(r'扮演\s*([^\s，。,（(：:\n]{2,12})', first_user)
         if m:

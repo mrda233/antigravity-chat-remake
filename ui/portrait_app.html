@@ -324,58 +324,217 @@
     transform: translateY(0);
   }
 
-  /* Add-character modal */
+  /* Character Manager Drawer (Phase 2) */
   .modal-backdrop {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    backdrop-filter: blur(4px);
+    background: var(--color-background-primary, #14161e);
     display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 14px;
+    flex-direction: column;
     z-index: 60;
   }
   .modal-backdrop.open {
     display: flex;
   }
-  .modal-card {
-    width: 100%;
-    max-width: 310px;
-    border-radius: 12px;
-    background: var(--color-background-primary, #181a22);
-    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.28));
-    padding: 14px;
+  .mgr-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border-primary, rgba(128,128,128,0.24));
+    background: var(--color-background-secondary, #1a1d27);
+    flex-shrink: 0;
+  }
+  .mgr-header-title {
+    font-size: 13px;
+    font-weight: 700;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mgr-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    overflow: hidden;
+  }
+  .mgr-sidebar {
+    width: 136px;
+    flex-shrink: 0;
+    border-right: 1px solid var(--color-border-primary, rgba(128,128,128,0.2));
+    background: color-mix(in srgb, var(--color-background-secondary, #191c25) 70%, var(--color-background-primary, #14161e));
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    padding: 8px;
+    gap: 6px;
+    overflow: hidden;
   }
-  .modal-title {
-    font-size: 14px;
+  #mgr-char-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .mgr-char-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 7px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--color-text-primary, #eceef4);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+  }
+  .mgr-char-item:hover {
+    background: color-mix(in srgb, var(--color-text-primary, #fff) 6%, transparent);
+  }
+  .mgr-char-item.active {
+    background: color-mix(in srgb, var(--char-accent) 16%, transparent);
+    border-color: color-mix(in srgb, var(--char-accent) 60%, transparent);
+  }
+  .mgr-char-dot {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
     font-weight: 700;
-    margin: 0;
+    color: #fff;
+    overflow: hidden;
+    background: var(--char-accent);
+  }
+  .mgr-char-dot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+  .mgr-char-meta {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .mgr-char-name {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mgr-char-sub {
+    font-size: 10px;
+    color: var(--color-text-tertiary, #848da1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mgr-form {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .mgr-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 12px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .mgr-section {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-background-secondary, #1a1d27) 68%, transparent);
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.2));
+  }
+  .mgr-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .mgr-section-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--color-text-primary, #eceef4);
+  }
+  .meta-count {
+    font-size: 10px;
+    color: var(--color-text-tertiary, #848da1);
+  }
+  .mgr-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .mgr-row-inline {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .mgr-row-inline input {
+    flex: 1;
+    min-width: 0;
   }
   .field {
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    gap: 3px;
+    min-width: 0;
   }
   .field label {
     font-size: 11px;
     color: var(--color-text-secondary, #9ea6b8);
   }
-  .field input {
-    height: 30px;
-    padding: 0 9px;
+  .field input,
+  .field select,
+  .field textarea,
+  .mgr-scroll input,
+  .mgr-scroll select,
+  .mgr-scroll textarea {
     border-radius: 7px;
     border: 1px solid var(--color-border-primary, rgba(128,128,128,0.32));
-    background: var(--color-background-secondary, #12141b);
+    background: var(--color-background-primary, #12141b);
     color: var(--color-text-primary, #eceef4);
     font-size: 12px;
+    font-family: inherit;
     outline: none;
+    user-select: text;
   }
-  .field input:focus {
+  .field input,
+  .field select,
+  .mgr-scroll input,
+  .mgr-scroll select {
+    height: 28px;
+    padding: 0 8px;
+  }
+  .mgr-scroll textarea {
+    width: 100%;
+    padding: 7px 8px;
+    line-height: 1.5;
+    resize: vertical;
+    min-height: 70px;
+  }
+  .field input:focus,
+  .field select:focus,
+  .mgr-scroll textarea:focus {
     border-color: var(--char-accent);
   }
   .swatches {
@@ -395,11 +554,499 @@
     border-color: var(--color-text-primary, #fff);
     transform: scale(1.12);
   }
-  .modal-actions {
-    display: flex;
-    justify-content: flex-end;
+  .sprite-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    margin-top: 2px;
+  }
+  .sprite-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 7px;
+    border-radius: 8px;
+    background: var(--color-background-primary, #12141b);
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.22));
+  }
+  .sprite-card-top {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .sprite-preview {
+    width: 44px;
+    height: 58px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.26));
+    background: var(--color-background-secondary, #1b1e28);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 10px;
+    color: var(--color-text-tertiary, #7f8799);
+  }
+  .sprite-preview.avatar-box {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+  }
+  .sprite-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: none;
+  }
+  .sprite-preview img.loaded {
+    display: block;
+  }
+  .sprite-card-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .sprite-card-label {
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .mini-btn {
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.32));
+    background: var(--color-background-secondary, #1c1f29);
+    color: var(--color-text-primary, #e2e6f0);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mini-btn:hover:not(:disabled) {
+    border-color: var(--char-accent);
+  }
+  .mini-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .carousel-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .carousel-nav {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .default-pill {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--char-accent) 22%, transparent);
+    color: var(--char-accent);
+    font-weight: 600;
+    display: none;
+  }
+  .default-pill.show {
+    display: inline-block;
+  }
+  .carousel-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .danger-btn {
+    padding: 6px 10px;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--color-border-danger, #ef4444) 65%, transparent);
+    background: color-mix(in srgb, var(--color-background-danger, #ef4444) 14%, transparent);
+    color: var(--color-text-danger, #f87171);
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .danger-btn.armed {
+    background: #dc2626;
+    border-color: #dc2626;
+    color: #fff;
+    font-weight: 600;
+  }
+  .mgr-footer {
+    flex-shrink: 0;
+    border-top: 1px solid var(--color-border-primary, rgba(128,128,128,0.22));
+    background: var(--color-background-secondary, #1a1d27);
+    padding: 8px 12px 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .token-bar-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .token-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--color-text-secondary, #a8b0c2);
+  }
+  .token-cap {
+    font-size: 10px;
+    color: var(--color-text-tertiary, #7f8799);
+  }
+  .token-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--color-text-primary, #fff) 10%, transparent);
+    overflow: hidden;
+  }
+  #mgr-token-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: #34d399;
+    transition: width 0.2s ease, background-color 0.2s ease;
+  }
+  .mgr-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mgr-footer-actions .ghost-btn {
+    margin-top: 0;
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  .mgr-footer-actions .primary-btn {
+    padding: 6px 14px;
+    font-size: 12px;
+  }
+  .mgr-hint {
+    font-size: 11px;
+    color: var(--color-text-tertiary, #848da1);
+    line-height: 1.4;
+  }
+
+  /* Responsive narrow side-pane adaptation */
+  @media (max-width: 460px) {
+    .mgr-body {
+      flex-direction: column;
+    }
+    .mgr-sidebar {
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid var(--color-border-primary, rgba(128,128,128,0.2));
+      flex-direction: row;
+      align-items: center;
+      padding: 6px 8px;
+      gap: 6px;
+    }
+    #mgr-char-list {
+      flex-direction: row;
+      overflow-x: auto;
+      overflow-y: hidden;
+      flex: 1;
+    }
+    .mgr-char-item {
+      width: auto;
+      flex-shrink: 0;
+      padding: 4px 8px;
+    }
+    .mgr-char-sub {
+      display: none;
+    }
+    .mgr-grid-2,
+    .sprite-cards {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Character Picker & Greeting Carousel Drawer (Phase 3) */
+  #picker-modal {
+    z-index: 55;
+  }
+  .pick-body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .pick-search-bar {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--color-border-primary, rgba(128,128,128,0.18));
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .pick-search-bar input {
+    flex: 1;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.32));
+    background: var(--color-background-secondary, #1a1d27);
+    color: var(--color-text-primary, #eceef4);
+    font-size: 12px;
+    outline: none;
+    user-select: text;
+  }
+  .pick-search-bar input:focus {
+    border-color: var(--char-accent);
+  }
+  .pick-grid {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 12px 14px 12px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 10px;
+    align-content: start;
+  }
+  .pick-card {
+    position: relative;
+    border-radius: 11px;
+    overflow: hidden;
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.25));
+    background: var(--color-background-secondary, #1a1d27);
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    text-align: left;
+    padding: 0;
+    color: var(--color-text-primary, #eceef4);
+  }
+  .pick-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--card-accent, var(--char-accent));
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+  }
+  .pick-thumb {
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 80%, color-mix(in srgb, var(--card-accent, #a78bfa) 24%, transparent), transparent 76%),
+      var(--color-background-primary, #12141b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+  .pick-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+    display: block;
+  }
+  .pick-thumb-ph {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--card-accent, #a78bfa) 25%, transparent);
+    border: 1.5px solid color-mix(in srgb, var(--card-accent, #a78bfa) 65%, transparent);
+    color: var(--card-accent, #a78bfa);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .pick-edit-btn {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.2);
+    background: rgba(15, 18, 26, 0.72);
+    color: #fff;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    opacity: 0.85;
+    z-index: 2;
+  }
+  .pick-edit-btn:hover {
+    opacity: 1;
+    border-color: var(--card-accent, var(--char-accent));
+    background: rgba(15, 18, 26, 0.92);
+  }
+  .pick-card-foot {
+    padding: 7px 8px 8px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-top: 1px solid var(--color-border-primary, rgba(128,128,128,0.16));
+  }
+  .pick-card-name {
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pick-card-sub {
+    font-size: 10px;
+    color: var(--color-text-tertiary, #848da1);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pick-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--color-text-tertiary, #848da1);
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .pick-step2-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 10px 12px 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pick-char-banner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--color-background-secondary, #1a1d27) 80%, transparent);
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.22));
+  }
+  .pick-banner-av {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: var(--char-accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .pick-banner-av img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+  .pick-banner-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pick-banner-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .pick-banner-meta {
+    font-size: 11px;
+    color: var(--color-text-secondary, #9ea6b8);
+  }
+  .pick-check-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--color-text-secondary, #a8b0c2);
+    cursor: pointer;
+  }
+  .pick-check-row input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--char-accent);
+  }
+  #pick-greeting-text {
+    width: 100%;
+    padding: 8px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.32));
+    background: var(--color-background-primary, #12141b);
+    color: var(--color-text-primary, #eceef4);
+    font-size: 12px;
+    font-family: inherit;
+    line-height: 1.55;
+    resize: vertical;
+    min-height: 140px;
+    outline: none;
+    user-select: text;
+  }
+  #pick-greeting-text:focus {
+    border-color: var(--char-accent);
+  }
+  .standby-primary-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .standby-quick-label {
+    font-size: 11px;
+    color: var(--color-text-tertiary, #7f8799);
+    margin-top: 8px;
+  }
+  #copy-fallback-modal {
+    z-index: 70;
+    padding: 16px;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+  }
+  .copy-fallback-card {
+    width: 100%;
+    max-width: 420px;
+    max-height: 85vh;
+    border-radius: 12px;
+    background: var(--color-background-primary, #161822);
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.3));
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  #copy-fallback-text {
+    width: 100%;
+    height: 220px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--color-border-primary, rgba(128,128,128,0.3));
+    background: var(--color-background-secondary, #12141b);
+    color: var(--color-text-primary, #eceef4);
+    font-size: 11px;
+    font-family: ui-monospace, Consolas, monospace;
+    user-select: text;
+    resize: vertical;
   }
 </style>
 </head>
@@ -410,18 +1057,24 @@
     <select id="sel-portrait" title="切换立绘/差分"></select>
     <button id="btn-fit" title="切换全身 / 半身特写">全身</button>
     <span class="spacer"></span>
-    <button id="btn-add-char" title="新建角色到立绘库">+ 角色</button>
+    <button id="btn-exit-preview" style="display:none" title="退出临时预览，回到无立绘空态">退出预览</button>
+    <button id="btn-pick-char" title="选择角色与开场白，生成第一卷六层 XML">选卡</button>
+    <button id="btn-add-char" title="角色卡管理（新建 / 编辑 / 导入酒馆 JSON）">+ 角色</button>
     <button id="btn-upload" title="导入图片到当前角色立绘库">+ 导入</button>
     <button id="btn-folder" title="打开本地立绘文件夹">目录</button>
     <button id="btn-toggle" title="临时隐藏或显示立绘">隐藏</button>
   </div>
 
   <input id="file-input" type="file" accept="image/*" style="display:none" />
+  <input id="mgr-sprite-input" type="file" accept="image/*" style="display:none" />
+  <input id="mgr-json-input" type="file" accept=".json,application/json" style="display:none" />
 
   <div id="standby-view">
     <div class="standby-dot">✦</div>
-    <div id="standby-title">普通对话 · 立绘已自动隐藏</div>
-    <div id="standby-sub">在 RP 对话发消息时会自动切换；仅浏览历史对话时可直接点下方角色。</div>
+    <div id="standby-title">新对话 / 普通对话</div>
+    <div id="standby-sub">选择角色生成第一卷六层 XML 开启角色扮演，或管理本地角色卡库。</div>
+    <div id="standby-primary" class="standby-primary-row"></div>
+    <div id="standby-quick-label" class="standby-quick-label" style="display:none">或临时手动预览立绘：</div>
     <div id="standby-quick" class="btn-row"></div>
   </div>
 
@@ -449,44 +1102,251 @@
     </div>
   </div>
 
-  <div id="char-modal" class="modal-backdrop">
-    <form id="char-form" class="modal-card">
-      <div class="modal-title">新建角色</div>
-      <div class="field">
-        <label for="inp-name">角色简称（必填，兼作识别关键词与目录名）</label>
-        <input id="inp-name" type="text" placeholder="例如：角色A" required />
+  <div id="picker-modal" class="modal-backdrop">
+    <div id="picker-step1" class="pick-body">
+      <div class="mgr-header">
+        <div class="mgr-header-title">选择角色开启对话</div>
+        <button type="button" id="btn-pick-manage" class="mini-btn">+ 角色管理</button>
+        <button type="button" id="btn-pick-close1" class="mini-btn" title="关闭">✕</button>
       </div>
-      <div class="field">
-        <label for="inp-fullname">角色全名（可选）</label>
-        <input id="inp-fullname" type="text" placeholder="例如：角色完整姓名" />
+      <div class="pick-search-bar">
+        <input id="pick-search" type="text" placeholder="搜索角色名、别名或副标题..." />
       </div>
-      <div class="field">
-        <label for="inp-aliases">额外识别别名（可选，逗号分隔）</label>
-        <input id="inp-aliases" type="text" placeholder="例如：昵称, EnglishName" />
+      <div id="pick-grid" class="pick-grid"></div>
+    </div>
+
+    <div id="picker-step2" class="pick-body" style="display:none">
+      <div class="mgr-header">
+        <button type="button" id="btn-pick-back" class="mini-btn">‹ 返回</button>
+        <div class="mgr-header-title" id="pick-step2-title">选择开场白</div>
+        <button type="button" id="btn-pick-edit-cur" class="mini-btn">编辑角色卡</button>
+        <button type="button" id="btn-pick-close2" class="mini-btn" title="关闭">✕</button>
       </div>
-      <div class="field">
-        <label for="inp-subtitle">名牌副标题（可选）</label>
-        <input id="inp-subtitle" type="text" placeholder="例如：身份或场景标签" />
-      </div>
-      <div class="field">
-        <label for="inp-extradir">外挂立绘目录（可选，留空则使用默认数据目录）</label>
-        <input id="inp-extradir" type="text" placeholder="例如：D:PortraitsCharacterA" />
-      </div>
-      <div class="field">
-        <label>主题色</label>
-        <div class="swatches">
-          <button type="button" class="swatch" data-color="#e879a0" style="background:#e879a0" title="樱花粉"></button>
-          <button type="button" class="swatch" data-color="#60a5fa" style="background:#60a5fa" title="冰蓝"></button>
-          <button type="button" class="swatch active" data-color="#a78bfa" style="background:#a78bfa" title="紫罗兰"></button>
-          <button type="button" class="swatch" data-color="#34d399" style="background:#34d399" title="薄荷绿"></button>
-          <button type="button" class="swatch" data-color="#fbbf24" style="background:#fbbf24" title="暖琥珀"></button>
+      <div class="pick-step2-scroll">
+        <div class="pick-char-banner">
+          <div class="pick-banner-av" id="pick-banner-av">✦</div>
+          <div class="pick-banner-info">
+            <div class="pick-banner-name" id="pick-banner-name"></div>
+            <div class="pick-banner-meta" id="pick-banner-meta"></div>
+          </div>
+        </div>
+
+        <div class="mgr-section">
+          <div class="mgr-grid-2">
+            <div class="field">
+              <label for="pick-user-name">本次玩家称呼</label>
+              <input id="pick-user-name" type="text" placeholder="例如：九郎（留空默认“用户”）" />
+            </div>
+            <div class="field" style="justify-content:flex-end">
+              <label class="pick-check-row" id="pick-inc-example-wrap">
+                <input id="pick-inc-example" type="checkbox" checked />
+                <span>附带参考对话（写入 recent_dialogue）</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="mgr-section">
+          <div class="carousel-bar">
+            <div class="carousel-nav">
+              <span class="mgr-section-title">开场白轮盘</span>
+              <span class="default-pill" id="pick-greet-default-pill">默认</span>
+            </div>
+            <div class="carousel-nav">
+              <button type="button" id="btn-pick-gprev" class="mini-btn" title="上一条开场白">‹</button>
+              <span class="meta-count" id="pick-greet-page">0 / 0</span>
+              <button type="button" id="btn-pick-gnext" class="mini-btn" title="下一条开场白">›</button>
+              <button type="button" id="btn-pick-gclear" class="mini-btn" title="清空文本框手写自定义开场白">清空手写</button>
+            </div>
+          </div>
+          <textarea id="pick-greeting-text" rows="9" placeholder="可直接修改此开场白，或清空手写自定义开场白（留空则仅注入角色设定与世界书）..."></textarea>
+          <div class="mgr-hint" id="pick-xml-hint">只复制到剪贴板，绝不自动发送；粘贴（Ctrl+V）到输入框审阅后手动提交。</div>
         </div>
       </div>
-      <div class="modal-actions">
-        <button type="button" id="btn-modal-cancel" class="ghost-btn" style="margin-top:0">取消</button>
-        <button type="submit" id="btn-modal-submit" class="primary-btn">创建</button>
+
+      <div class="mgr-footer">
+        <div class="mgr-footer-actions">
+          <button type="button" id="btn-pick-back2" class="ghost-btn">返回选卡</button>
+          <span class="spacer"></span>
+          <button type="button" id="btn-pick-inject" class="primary-btn">注入提示词（复制 XML）</button>
+        </div>
       </div>
-    </form>
+    </div>
+  </div>
+
+  <div id="copy-fallback-modal" class="modal-backdrop">
+    <div class="copy-fallback-card">
+      <div class="mgr-section-head">
+        <span class="mgr-section-title">剪贴板降级复制</span>
+        <button type="button" id="btn-copy-fb-close" class="mini-btn">✕</button>
+      </div>
+      <div class="mgr-hint">当前环境限制了自动写剪贴板，请点「全选」后按 Ctrl+C 复制，再粘贴到主输入框审阅发送。</div>
+      <textarea id="copy-fallback-text" readonly></textarea>
+      <div class="mgr-footer-actions">
+        <span class="spacer"></span>
+        <button type="button" id="btn-copy-fb-select" class="primary-btn">全选文本</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="char-modal" class="modal-backdrop">
+    <div class="mgr-header">
+      <div class="mgr-header-title" id="mgr-header-title">角色卡管理</div>
+      <button type="button" id="btn-mgr-import-new" class="mini-btn" title="从酒馆 V2/V3 JSON 导入为新角色">导入酒馆 JSON</button>
+      <button type="button" id="btn-mgr-close" class="mini-btn" title="关闭管理面板">✕</button>
+    </div>
+    <div class="mgr-body">
+      <aside class="mgr-sidebar">
+        <button type="button" id="btn-mgr-new" class="primary-btn" style="padding:6px 10px;font-size:11px;white-space:nowrap">+ 新建角色</button>
+        <div id="mgr-char-list"></div>
+      </aside>
+      <form id="char-form" class="mgr-form">
+        <div class="mgr-scroll">
+          <div class="mgr-section">
+            <div class="mgr-section-head">
+              <span class="mgr-section-title">基础档案</span>
+              <span class="meta-count" id="mgr-card-id-badge">新建</span>
+            </div>
+            <div class="mgr-grid-2">
+              <div class="field">
+                <label for="inp-name">角色简称（必填）</label>
+                <input id="inp-name" type="text" placeholder="例如：冰织" required />
+              </div>
+              <div class="field">
+                <label for="inp-fullname">角色全名</label>
+                <input id="inp-fullname" type="text" placeholder="例如：圣代桥冰织" />
+              </div>
+              <div class="field">
+                <label for="inp-default-user">默认玩家名称</label>
+                <input id="inp-default-user" type="text" placeholder="例如：九郎（留空默认“用户”）" />
+              </div>
+              <div class="field">
+                <label for="inp-subtitle">名牌副标题</label>
+                <input id="inp-subtitle" type="text" placeholder="例如：芙克洛蛋糕店" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="inp-aliases">识别别名（逗号分隔）</label>
+              <input id="inp-aliases" type="text" placeholder="例如：圣代桥冰织, 冰织, Hiori" />
+            </div>
+            <div class="field">
+              <label for="inp-extradir">外挂立绘目录（可选，多目录用逗号分隔）</label>
+              <div class="mgr-row-inline">
+                <input id="inp-extradir" type="text" placeholder="例如：D:\Portraits\Hiori" />
+                <button type="button" id="btn-mgr-open-folder" class="mini-btn">打开目录</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>主题色</label>
+              <div class="swatches">
+                <button type="button" class="swatch" data-color="#e879a0" style="background:#e879a0" title="樱花粉"></button>
+                <button type="button" class="swatch" data-color="#60a5fa" style="background:#60a5fa" title="冰蓝"></button>
+                <button type="button" class="swatch active" data-color="#a78bfa" style="background:#a78bfa" title="紫罗兰"></button>
+                <button type="button" class="swatch" data-color="#34d399" style="background:#34d399" title="薄荷绿"></button>
+                <button type="button" class="swatch" data-color="#fbbf24" style="background:#fbbf24" title="暖琥珀"></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="mgr-section">
+            <div class="mgr-section-head">
+              <span class="mgr-section-title">默认立绘 &amp; 卡片头像</span>
+              <span class="meta-count" id="mgr-sprite-count">0 张立绘</span>
+            </div>
+            <div class="sprite-cards">
+              <div class="sprite-card">
+                <div class="sprite-card-top">
+                  <div class="sprite-preview">
+                    <img id="prev-default-img" alt="默认立绘预览" />
+                    <span id="prev-default-ph">无图</span>
+                  </div>
+                  <div class="sprite-card-info">
+                    <span class="sprite-card-label">默认立绘</span>
+                    <button type="button" id="btn-upload-default" class="mini-btn">上传并设默认</button>
+                  </div>
+                </div>
+                <select id="sel-default-sprite" title="从角色立绘目录选择默认立绘"></select>
+              </div>
+              <div class="sprite-card">
+                <div class="sprite-card-top">
+                  <div class="sprite-preview avatar-box">
+                    <img id="prev-avatar-img" alt="头像预览" />
+                    <span id="prev-avatar-ph">跟随</span>
+                  </div>
+                  <div class="sprite-card-info">
+                    <span class="sprite-card-label">卡片头像</span>
+                    <button type="button" id="btn-upload-avatar" class="mini-btn">上传并设头像</button>
+                  </div>
+                </div>
+                <select id="sel-avatar-sprite" title="选择选卡缩略头像（留空跟随默认立绘）"></select>
+              </div>
+            </div>
+            <div class="mgr-hint" id="mgr-sprite-hint"></div>
+          </div>
+
+          <div class="mgr-section">
+            <div class="mgr-section-head">
+              <span class="mgr-section-title">角色设定</span>
+              <span class="meta-count" id="cnt-desc">0 字</span>
+            </div>
+            <textarea id="inp-desc" rows="6" placeholder="填写角色核心设定、性格、外貌、语言风格与背景（对应 Chara Card V2 data.description）..."></textarea>
+          </div>
+
+          <div class="mgr-section">
+            <div class="mgr-section-head">
+              <span class="mgr-section-title">角色世界书</span>
+              <span class="meta-count" id="cnt-wb">0 字</span>
+            </div>
+            <textarea id="inp-wb" rows="5" placeholder="常驻世界观、地点与背景设定（落盘存为单条常驻 character_book）..."></textarea>
+          </div>
+
+          <div class="mgr-section">
+            <div class="mgr-section-head">
+              <span class="mgr-section-title">参考对话</span>
+              <span class="meta-count" id="cnt-example">0 字</span>
+            </div>
+            <textarea id="inp-example" rows="4" placeholder="参考对话示例（新开局时作为语气与排版锚点拼入 recent_dialogue，对应 data.mes_example）..."></textarea>
+          </div>
+
+          <div class="mgr-section">
+            <div class="carousel-bar">
+              <div class="carousel-nav">
+                <span class="mgr-section-title">开场白轮盘</span>
+                <span class="default-pill" id="mgr-greet-default-pill">默认</span>
+              </div>
+              <div class="carousel-nav">
+                <button type="button" id="btn-greet-prev" class="mini-btn" title="上一条开场白">‹</button>
+                <span class="meta-count" id="mgr-greet-page">0 / 0</span>
+                <button type="button" id="btn-greet-next" class="mini-btn" title="下一条开场白">›</button>
+              </div>
+            </div>
+            <div class="carousel-actions">
+              <button type="button" id="btn-greet-add" class="mini-btn">+ 新增开场白</button>
+              <button type="button" id="btn-greet-set-default" class="mini-btn">设为默认</button>
+              <button type="button" id="btn-greet-del" class="mini-btn">删除当前条</button>
+            </div>
+            <textarea id="inp-greeting" rows="5" placeholder="在此编辑当前开场白；第 1 条为默认开场白（first_mes），其余存为 alternate_greetings..."></textarea>
+          </div>
+        </div>
+
+        <div class="mgr-footer">
+          <div class="token-bar-wrap">
+            <div class="token-bar-top">
+              <span id="mgr-token-text">静态层预估 ~0 tokens</span>
+              <span class="token-cap">/ 128k 甜点区</span>
+            </div>
+            <div class="token-track"><div id="mgr-token-fill"></div></div>
+          </div>
+          <div class="mgr-footer-actions">
+            <button type="button" id="btn-mgr-delete" class="danger-btn" title="仅删除角色卡 JSON，不删除立绘图片">删除</button>
+            <button type="button" id="btn-mgr-import-overwrite" class="ghost-btn" title="导入酒馆 JSON 并合并到当前角色（保留立绘目录）">导入覆盖</button>
+            <span class="spacer"></span>
+            <button type="button" id="btn-modal-cancel" class="ghost-btn">关闭</button>
+            <button type="submit" id="btn-modal-submit" class="primary-btn">保存角色卡</button>
+          </div>
+        </div>
+      </form>
+    </div>
   </div>
 
   <div id="toast"></div>
@@ -589,7 +1449,7 @@ Boolean requesting whether a visible border and background is provided by the ho
 - omitted: host decides border`)}),aA=m.object({method:m.literal("ui/request-display-mode"),params:m.object({mode:$a.describe("The display mode being requested.")})}),RT=m.object({mode:$a.describe("The display mode that was actually set. May differ from requested if not supported.")}).passthrough(),PT=m.union([m.literal("model"),m.literal("app")]).describe("Tool visibility scope - who can access the tool."),sA=m.object({resourceUri:m.string().optional(),visibility:m.array(PT).optional().describe(`Who can access this tool. Default: ["model", "app"]
 - "model": Tool visible to and callable by the agent
 - "app": Tool callable by the app from this server only`),csp:m.never().optional(),permissions:m.never().optional()}),cA=m.object({mimeTypes:m.array(m.string()).optional().describe('Array of supported MIME types for UI resources.\nMust include `"text/html;profile=mcp-app"` for MCP Apps support.')}),uA=m.object({method:m.literal("ui/download-file"),params:m.object({contents:m.array(m.union([oi,ai])).describe("Resource contents to download \u2014 embedded (inline data) or linked (host fetches). Uses standard MCP resource types.")})}),lA=m.object({method:m.literal("ui/message"),params:m.object({role:m.literal("user").describe('Message role, currently only "user" is supported.'),content:m.array(Tt).describe("Message content blocks (text, image, etc.).")})}),dA=m.object({method:m.literal("ui/notifications/sandbox-resource-ready"),params:m.object({html:m.string().describe("HTML content to load into the inner iframe."),sandbox:m.string().optional().describe("Optional override for the inner iframe's sandbox attribute."),csp:yv.optional().describe("CSP configuration from resource metadata."),permissions:$v.optional().describe("Sandbox permissions from resource metadata.")})}),TT=m.object({method:m.literal("ui/notifications/tool-result"),params:Bn.describe("Standard MCP tool execution result.")}),Jz=m.object({toolInfo:m.object({id:gt.optional().describe("JSON-RPC id of the tools/call request."),tool:Hn.describe("Tool definition including name, inputSchema, etc.")}).optional().describe("Metadata of the tool call that instantiated this App."),theme:pT.optional().describe("Current color theme preference."),styles:zT.optional().describe("Style configuration for theming the app."),displayMode:$a.optional().describe("How the UI is currently displayed."),availableDisplayModes:m.array($a).optional().describe("Display modes the host supports."),containerDimensions:m.union([m.object({height:m.number().describe("Fixed container height in pixels.")}),m.object({maxHeight:m.union([m.number(),m.undefined()]).optional().describe("Maximum container height in pixels.")})]).and(m.union([m.object({width:m.number().describe("Fixed container width in pixels.")}),m.object({maxWidth:m.union([m.number(),m.undefined()]).optional().describe("Maximum container width in pixels.")})])).optional().describe(`Container dimensions. Represents the dimensions of the iframe or other
-container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:m.string().optional().describe("User's language and region preference in BCP 47 format."),timeZone:m.string().optional().describe("User's timezone in IANA format."),userAgent:m.string().optional().describe("Host application identifier."),platform:m.union([m.literal("web"),m.literal("desktop"),m.literal("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:m.object({touch:m.boolean().optional().describe("Whether the device supports touch input."),hover:m.boolean().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:m.object({top:m.number().describe("Top safe area inset in pixels."),right:m.number().describe("Right safe area inset in pixels."),bottom:m.number().describe("Bottom safe area inset in pixels."),left:m.number().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels.")}).passthrough(),ET=m.object({method:m.literal("ui/notifications/host-context-changed"),params:Jz.describe("Partial context update containing only changed fields.")}),mA=m.object({method:m.literal("ui/update-model-context"),params:m.object({content:m.array(Tt).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:m.record(m.string(),m.unknown().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),pA=m.object({method:m.literal("ui/initialize"),params:m.object({appInfo:Rt.describe("App identification (name and version)."),appCapabilities:IT.describe("Features and capabilities this app provides."),protocolVersion:m.string().describe("Protocol version this app supports.")})}),CT=m.object({protocolVersion:m.string().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:Rt.describe("Host application identification and version."),hostCapabilities:wT.describe("Features and capabilities provided by the host."),hostContext:Jz.describe("Rich context about the host environment.")}).passthrough(),NT={target:"draft-2020-12"};ed=class e extends vv{_appInfo;_appCapabilities;options;_hostCapabilities;_hostInfo;_hostContext;_registeredTools={};_initializedSent=!1;_registeredEvents=new Set;_events=new Sv;_methods=new bv;setRequestHandler=(...t)=>{let[r,...o]=qz("request",t)??t;this._methods.claim(r,"setRequestHandler"),super.setRequestHandler.call(this,r,...o)};setNotificationHandler=(...t)=>{let[r,...o]=qz("notification",t)??t;this._methods.claim(r,"setNotificationHandler"),super.setNotificationHandler.call(this,r,...o)};removeRequestHandler=t=>{this._methods.release(t),super.removeRequestHandler(t)};removeNotificationHandler=t=>{this._methods.release(t),super.removeNotificationHandler(t)};replaceRequestHandler=(t,...r)=>{this._methods.replace(t),super.setRequestHandler.call(this,t,...r)};_assertInitialized(t){if(this._initializedSent)return;let r=`[ext-apps] App.${t}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(r);console.warn(`${r}. This will throw in a future release.`)}eventSchemas={toolinput:bT,toolinputpartial:_T,toolresult:TT,toolcancelled:yT,hostcontextchanged:ET};static ONE_SHOT_EVENTS=new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]);_everHadListener=new Set;_assertHandlerTiming(t){if(!e.ONE_SHOT_EVENTS.has(t)||this._everHadListener.has(t)||(this._everHadListener.add(t),!this._initializedSent))return;let r=`[ext-apps] "${String(t)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(r);console.warn(r)}setEventHandler(t,r){r&&this._assertHandlerTiming(t),this._ensureEventSlot(t),this._events.setHandler(t,r)}addEventListener(t,r){this._assertHandlerTiming(t),this._ensureEventSlot(t),this._events.addEventListener(t,r)}removeEventListener(t,r){this._events.removeEventListener(t,r)}_ensureEventSlot(t){if(this._registeredEvents.has(t))return;let r=this.eventSchemas[t];if(!r)throw Error(`Unknown event: ${String(t)}`);this.setNotificationHandler(r.shape.method.value,{params:r.shape.params},o=>{let n=o;t==="hostcontextchanged"&&(this._hostContext={...this._hostContext,...n}),this._events.dispatch(t,n)}),this._registeredEvents.add(t)}getEventHandler(t){return this._events.getHandler(t)}warnIfRequestHandlerReplaced(t,r,o){r&&o&&console.warn(`[MCP Apps] ${t} handler replaced. Previous handler will no longer be called.`)}constructor(t,r={},o={autoResize:!0}){super(o),this._appInfo=t,this._appCapabilities=r,this.options=o,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!o.allowUnsafeEval&&m.config({jitless:!0}),this.replaceRequestHandler("ping",n=>(console.log("Received ping:",n.params),{})),this.setEventHandler("hostcontextchanged",void 0)}buildContext(t){return t}registerAppCapabilities(t){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=OT(this._appCapabilities,t)}registerTool(t,r,o){if(this._registeredTools[t])throw Error(`Tool ${t} is already registered`);let n=this,i=()=>{n._initializedSent&&n._appCapabilities.tools?.listChanged&&n.sendToolListChanged()},a=r.inputSchema!==void 0,s={title:r.title,description:r.description,inputSchema:r.inputSchema,outputSchema:r.outputSchema,annotations:r.annotations,_meta:r._meta,enabled:!0,enable(){this.enabled=!0,i()},disable(){this.enabled=!1,i()},update(c){Object.assign(this,c),i()},remove(){n._registeredTools[t]===s&&(delete n._registeredTools[t],i())},handler:async(c,u)=>{if(!s.enabled)throw Error(`Tool ${t} is disabled`);let d;if(a){let p=s.inputSchema,f=p?await Fz(p,c??{},`Invalid input for tool ${t}: `):c??{};d=await o(f,u)}else d=await o(u);return s.outputSchema&&!d.isError&&(d.structuredContent=await Fz(s.outputSchema,d.structuredContent,`Invalid output for tool ${t}: `)),d}};return this._registeredTools[t]=s,!this._appCapabilities.tools&&!this.transport&&this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized(),i(),s}_toolHandlersInitialized=!1;ensureToolHandlersInitialized(){this._toolHandlersInitialized||(this._toolHandlersInitialized=!0,this.oncalltool=async(t,r)=>{let o=this._registeredTools[t.name];if(!o)throw Error(`Tool ${t.name} not found`);return o.handler(t.arguments,r)},this.onlisttools=async(t,r)=>({tools:await Promise.all(Object.entries(this._registeredTools).filter(([o,n])=>n.enabled).map(async([o,n])=>{let i={name:o,title:n.title,description:n.description,inputSchema:n.inputSchema?await Vz(n.inputSchema,"input"):{type:"object",properties:{}}};return n.outputSchema&&(i.outputSchema=await Vz(n.outputSchema,"output")),n.annotations&&(i.annotations=n.annotations),n._meta&&(i._meta=n._meta),i}))}))}async sendToolListChanged(t={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:t})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(t){this.setEventHandler("toolinput",t)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(t){this.setEventHandler("toolinputpartial",t)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(t){this.setEventHandler("toolresult",t)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(t){this.setEventHandler("toolcancelled",t)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(t){this.setEventHandler("hostcontextchanged",t)}_onteardown;get onteardown(){return this._onteardown}set onteardown(t){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,t),this._onteardown=t,this.replaceRequestHandler("ui/resource-teardown",{params:kT.shape.params,result:xT},(r,o)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(r,o)})}_oncalltool;get oncalltool(){return this._oncalltool}set oncalltool(t){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,t),this._oncalltool=t,this.replaceRequestHandler("tools/call",(r,o)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(r.params,o)})}_onlisttools;get onlisttools(){return this._onlisttools}set onlisttools(t){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,t),this._onlisttools=t,this.replaceRequestHandler("tools/list",(r,o)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(r.params,o)})}assertCapabilityForMethod(t){switch(t){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${t})`);break}}assertRequestHandlerCapability(t){switch(t){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${t})`);return;default:return}}assertNotificationCapability(t){}async callServerTool(t,r){if(this._assertInitialized("callServerTool"),typeof t=="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${t}"). Did you mean: callServerTool({ name: "${t}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:t},{onprogress:()=>{},resetTimeoutOnProgress:!0,...r})}async readServerResource(t,r){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:t},r)}async listServerResources(t,r){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:t},r)}async createSamplingMessage(t,r){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:t},r)}sendMessage(t,r){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:t},ST,r)}sendLog(t){return this.notification({method:"notifications/message",params:t})}updateModelContext(t,r){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:t},Jn,r)}openLink(t,r){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:t},gT,r)}sendOpenLink=this.openLink;downloadFile(t,r){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:t},vT,r)}requestTeardown(t={}){return this.notification({method:"ui/notifications/request-teardown",params:t})}requestDisplayMode(t,r){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:t},RT,r)}sendSizeChanged(t){return this.notification({method:"ui/notifications/size-changed",params:t})}setupSizeChangedNotifications(){let t=!1,r=0,o=0,n=()=>{t||(t=!0,requestAnimationFrame(()=>{t=!1;let a=document.documentElement,s=a.style.height;a.style.height="max-content";let c=Math.ceil(a.getBoundingClientRect().height);a.style.height=s;let u=Math.ceil(window.innerWidth);(u!==r||c!==o)&&(r=u,o=c,this.sendSizeChanged({width:u,height:c}))}))};n();let i=new ResizeObserver(n);return i.observe(document.documentElement),i.observe(document.body),()=>i.disconnect()}async connect(t=new _v(window.parent,window.parent),r){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");this._initializedSent=!1;try{await super.connect(t);let o=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:dT}},CT,r);if(o===void 0)throw Error(`Server sent invalid initialize result: ${o}`);this._hostCapabilities=o.hostCapabilities,this._hostInfo=o.hostInfo,this._hostContext=o.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.options?.autoResize&&this.setupSizeChangedNotifications()}catch(o){throw this.close(),o}}}});var MT=tk(()=>{Hz();var at=new ed({name:"Roleplay Helper",version:"1.0.0"},{}),Y={active_session:{is_rp:!1,character_id:null,character_name:null,reason:""},characters:[],prefs:{mode:"auto",enabled:!0,fit:"contain",manual_character_id:null,selected_portrait:{}},portraits_root:""},td="",za=null,jT=null,Bz=null,F=e=>document.getElementById(e);
+container holding the app. Specify either width or maxWidth, and either height or maxHeight.`),locale:m.string().optional().describe("User's language and region preference in BCP 47 format."),timeZone:m.string().optional().describe("User's timezone in IANA format."),userAgent:m.string().optional().describe("Host application identifier."),platform:m.union([m.literal("web"),m.literal("desktop"),m.literal("mobile")]).optional().describe("Platform type for responsive design decisions."),deviceCapabilities:m.object({touch:m.boolean().optional().describe("Whether the device supports touch input."),hover:m.boolean().optional().describe("Whether the device supports hover interactions.")}).optional().describe("Device input capabilities."),safeAreaInsets:m.object({top:m.number().describe("Top safe area inset in pixels."),right:m.number().describe("Right safe area inset in pixels."),bottom:m.number().describe("Bottom safe area inset in pixels."),left:m.number().describe("Left safe area inset in pixels.")}).optional().describe("Mobile safe area boundaries in pixels.")}).passthrough(),ET=m.object({method:m.literal("ui/notifications/host-context-changed"),params:Jz.describe("Partial context update containing only changed fields.")}),mA=m.object({method:m.literal("ui/update-model-context"),params:m.object({content:m.array(Tt).optional().describe("Context content blocks (text, image, etc.)."),structuredContent:m.record(m.string(),m.unknown().describe("Structured content for machine-readable context data.")).optional().describe("Structured content for machine-readable context data.")})}),pA=m.object({method:m.literal("ui/initialize"),params:m.object({appInfo:Rt.describe("App identification (name and version)."),appCapabilities:IT.describe("Features and capabilities this app provides."),protocolVersion:m.string().describe("Protocol version this app supports.")})}),CT=m.object({protocolVersion:m.string().describe('Negotiated protocol version string (e.g., "2025-11-21").'),hostInfo:Rt.describe("Host application identification and version."),hostCapabilities:wT.describe("Features and capabilities provided by the host."),hostContext:Jz.describe("Rich context about the host environment.")}).passthrough(),NT={target:"draft-2020-12"};ed=class e extends vv{_appInfo;_appCapabilities;options;_hostCapabilities;_hostInfo;_hostContext;_registeredTools={};_initializedSent=!1;_registeredEvents=new Set;_events=new Sv;_methods=new bv;setRequestHandler=(...t)=>{let[r,...o]=qz("request",t)??t;this._methods.claim(r,"setRequestHandler"),super.setRequestHandler.call(this,r,...o)};setNotificationHandler=(...t)=>{let[r,...o]=qz("notification",t)??t;this._methods.claim(r,"setNotificationHandler"),super.setNotificationHandler.call(this,r,...o)};removeRequestHandler=t=>{this._methods.release(t),super.removeRequestHandler(t)};removeNotificationHandler=t=>{this._methods.release(t),super.removeNotificationHandler(t)};replaceRequestHandler=(t,...r)=>{this._methods.replace(t),super.setRequestHandler.call(this,t,...r)};_assertInitialized(t){if(this._initializedSent)return;let r=`[ext-apps] App.${t}() called before connect() completed the ui/initialize handshake. Await app.connect() before calling this method, or move data loading to an ontoolresult handler.`;if(this.options?.strict)throw Error(r);console.warn(`${r}. This will throw in a future release.`)}eventSchemas={toolinput:bT,toolinputpartial:_T,toolresult:TT,toolcancelled:yT,hostcontextchanged:ET};static ONE_SHOT_EVENTS=new Set(["toolinput","toolinputpartial","toolresult","toolcancelled"]);_everHadListener=new Set;_assertHandlerTiming(t){if(!e.ONE_SHOT_EVENTS.has(t)||this._everHadListener.has(t)||(this._everHadListener.add(t),!this._initializedSent))return;let r=`[ext-apps] "${String(t)}" handler registered after connect() completed the ui/initialize handshake. The host may have already sent this notification. Register handlers before calling app.connect().`;if(this.options?.strict)throw Error(r);console.warn(r)}setEventHandler(t,r){r&&this._assertHandlerTiming(t),this._ensureEventSlot(t),this._events.setHandler(t,r)}addEventListener(t,r){this._assertHandlerTiming(t),this._ensureEventSlot(t),this._events.addEventListener(t,r)}removeEventListener(t,r){this._events.removeEventListener(t,r)}_ensureEventSlot(t){if(this._registeredEvents.has(t))return;let r=this.eventSchemas[t];if(!r)throw Error(`Unknown event: ${String(t)}`);this.setNotificationHandler(r.shape.method.value,{params:r.shape.params},o=>{let n=o;t==="hostcontextchanged"&&(this._hostContext={...this._hostContext,...n}),this._events.dispatch(t,n)}),this._registeredEvents.add(t)}getEventHandler(t){return this._events.getHandler(t)}warnIfRequestHandlerReplaced(t,r,o){r&&o&&console.warn(`[MCP Apps] ${t} handler replaced. Previous handler will no longer be called.`)}constructor(t,r={},o={autoResize:!0}){super(o),this._appInfo=t,this._appCapabilities=r,this.options=o,this._methods.replace("notifications/cancelled"),this._methods.replace("notifications/progress"),!o.allowUnsafeEval&&m.config({jitless:!0}),this.replaceRequestHandler("ping",n=>(console.log("Received ping:",n.params),{})),this.setEventHandler("hostcontextchanged",void 0)}buildContext(t){return t}registerAppCapabilities(t){if(this.transport)throw Error("Cannot register capabilities after transport is established");this._appCapabilities=OT(this._appCapabilities,t)}registerTool(t,r,o){if(this._registeredTools[t])throw Error(`Tool ${t} is already registered`);let n=this,i=()=>{n._initializedSent&&n._appCapabilities.tools?.listChanged&&n.sendToolListChanged()},a=r.inputSchema!==void 0,s={title:r.title,description:r.description,inputSchema:r.inputSchema,outputSchema:r.outputSchema,annotations:r.annotations,_meta:r._meta,enabled:!0,enable(){this.enabled=!0,i()},disable(){this.enabled=!1,i()},update(c){Object.assign(this,c),i()},remove(){n._registeredTools[t]===s&&(delete n._registeredTools[t],i())},handler:async(c,u)=>{if(!s.enabled)throw Error(`Tool ${t} is disabled`);let d;if(a){let p=s.inputSchema,f=p?await Fz(p,c??{},`Invalid input for tool ${t}: `):c??{};d=await o(f,u)}else d=await o(u);return s.outputSchema&&!d.isError&&(d.structuredContent=await Fz(s.outputSchema,d.structuredContent,`Invalid output for tool ${t}: `)),d}};return this._registeredTools[t]=s,!this._appCapabilities.tools&&!this.transport&&this.registerAppCapabilities({tools:{listChanged:!0}}),this.ensureToolHandlersInitialized(),i(),s}_toolHandlersInitialized=!1;ensureToolHandlersInitialized(){this._toolHandlersInitialized||(this._toolHandlersInitialized=!0,this.oncalltool=async(t,r)=>{let o=this._registeredTools[t.name];if(!o)throw Error(`Tool ${t.name} not found`);return o.handler(t.arguments,r)},this.onlisttools=async(t,r)=>({tools:await Promise.all(Object.entries(this._registeredTools).filter(([o,n])=>n.enabled).map(async([o,n])=>{let i={name:o,title:n.title,description:n.description,inputSchema:n.inputSchema?await Vz(n.inputSchema,"input"):{type:"object",properties:{}}};return n.outputSchema&&(i.outputSchema=await Vz(n.outputSchema,"output")),n.annotations&&(i.annotations=n.annotations),n._meta&&(i._meta=n._meta),i}))}))}async sendToolListChanged(t={}){this._assertInitialized("sendToolListChanged"),await this.notification({method:"notifications/tools/list_changed",params:t})}getHostCapabilities(){return this._hostCapabilities}getHostVersion(){return this._hostInfo}getHostContext(){return this._hostContext}get ontoolinput(){return this.getEventHandler("toolinput")}set ontoolinput(t){this.setEventHandler("toolinput",t)}get ontoolinputpartial(){return this.getEventHandler("toolinputpartial")}set ontoolinputpartial(t){this.setEventHandler("toolinputpartial",t)}get ontoolresult(){return this.getEventHandler("toolresult")}set ontoolresult(t){this.setEventHandler("toolresult",t)}get ontoolcancelled(){return this.getEventHandler("toolcancelled")}set ontoolcancelled(t){this.setEventHandler("toolcancelled",t)}get onhostcontextchanged(){return this.getEventHandler("hostcontextchanged")}set onhostcontextchanged(t){this.setEventHandler("hostcontextchanged",t)}_onteardown;get onteardown(){return this._onteardown}set onteardown(t){this.warnIfRequestHandlerReplaced("onteardown",this._onteardown,t),this._onteardown=t,this.replaceRequestHandler("ui/resource-teardown",{params:kT.shape.params,result:xT},(r,o)=>{if(!this._onteardown)throw Error("No onteardown handler set");return this._onteardown(r,o)})}_oncalltool;get oncalltool(){return this._oncalltool}set oncalltool(t){this.warnIfRequestHandlerReplaced("oncalltool",this._oncalltool,t),this._oncalltool=t,this.replaceRequestHandler("tools/call",(r,o)=>{if(!this._oncalltool)throw Error("No oncalltool handler set");return this._oncalltool(r.params,o)})}_onlisttools;get onlisttools(){return this._onlisttools}set onlisttools(t){this.warnIfRequestHandlerReplaced("onlisttools",this._onlisttools,t),this._onlisttools=t,this.replaceRequestHandler("tools/list",(r,o)=>{if(!this._onlisttools)throw Error("No onlisttools handler set");return this._onlisttools(r.params,o)})}assertCapabilityForMethod(t){switch(t){case"sampling/createMessage":if(!this._hostCapabilities?.sampling)throw Error(`Host does not support sampling (required for ${t})`);break}}assertRequestHandlerCapability(t){switch(t){case"tools/call":case"tools/list":if(!this._appCapabilities.tools)throw Error(`Client does not support tool capability (required for ${t})`);return;default:return}}assertNotificationCapability(t){}async callServerTool(t,r){if(this._assertInitialized("callServerTool"),typeof t=="string")throw Error(`callServerTool() expects an object as its first argument, but received a string ("${t}"). Did you mean: callServerTool({ name: "${t}", arguments: { ... } })?`);return await this.request({method:"tools/call",params:t},{onprogress:()=>{},resetTimeoutOnProgress:!0,...r})}async readServerResource(t,r){return this._assertInitialized("readServerResource"),await this.request({method:"resources/read",params:t},r)}async listServerResources(t,r){return this._assertInitialized("listServerResources"),await this.request({method:"resources/list",params:t},r)}async createSamplingMessage(t,r){return this._assertInitialized("createSamplingMessage"),await this.request({method:"sampling/createMessage",params:t},r)}sendMessage(t,r){return this._assertInitialized("sendMessage"),this.request({method:"ui/message",params:t},ST,r)}sendLog(t){return this.notification({method:"notifications/message",params:t})}updateModelContext(t,r){return this._assertInitialized("updateModelContext"),this.request({method:"ui/update-model-context",params:t},Jn,r)}openLink(t,r){return this._assertInitialized("openLink"),this.request({method:"ui/open-link",params:t},gT,r)}sendOpenLink=this.openLink;downloadFile(t,r){return this._assertInitialized("downloadFile"),this.request({method:"ui/download-file",params:t},vT,r)}requestTeardown(t={}){return this.notification({method:"ui/notifications/request-teardown",params:t})}requestDisplayMode(t,r){return this._assertInitialized("requestDisplayMode"),this.request({method:"ui/request-display-mode",params:t},RT,r)}sendSizeChanged(t){return this.notification({method:"ui/notifications/size-changed",params:t})}setupSizeChangedNotifications(){let t=!1,r=0,o=0,n=()=>{t||(t=!0,requestAnimationFrame(()=>{t=!1;let a=document.documentElement,s=a.style.height;a.style.height="max-content";let c=Math.ceil(a.getBoundingClientRect().height);a.style.height=s;let u=Math.ceil(window.innerWidth);(u!==r||c!==o)&&(r=u,o=c,this.sendSizeChanged({width:u,height:c}))}))};n();let i=new ResizeObserver(n);return i.observe(document.documentElement),i.observe(document.body),()=>i.disconnect()}async connect(t=new _v(window.parent,window.parent),r){if(this.transport)throw Error("App is already connected. Call close() before connecting again.");this._initializedSent=!1;try{await super.connect(t);let o=await this.request({method:"ui/initialize",params:{appCapabilities:this._appCapabilities,appInfo:this._appInfo,protocolVersion:dT}},CT,r);if(o===void 0)throw Error(`Server sent invalid initialize result: ${o}`);this._hostCapabilities=o.hostCapabilities,this._hostInfo=o.hostInfo,this._hostContext=o.hostContext,await this.notification({method:"ui/notifications/initialized"}),this._initializedSent=!0,this.options?.autoResize&&this.setupSizeChangedNotifications()}catch(o){throw this.close(),o}}}});var MT=tk(()=>{Hz();var at=new ed({name:"Roleplay Helper",version:"1.0.0"},{}),Y={active_session:{is_rp:!1,bound:!1,character_id:null,character_name:null,reason:""},binding:null,characters:[],prefs:{mode:"auto",enabled:!0,fit:"contain",manual_character_id:null,selected_portrait:{}},portraits_root:""},td="",za=null,jT=null,Bz=null,F=e=>document.getElementById(e);
 var topTrimCache=new Map,curFilename="",curTopBlank=0,layoutRaf=0,lastLayoutKey="";
 function detectTopBlankRatio(img,key,filename){
   if(!img||!img.naturalWidth||!img.naturalHeight)return 0;
@@ -645,7 +1505,701 @@ function updateStageLayout(){
 function scheduleLayout(){
   layoutRaf||(layoutRaf=requestAnimationFrame(()=>{layoutRaf=0,updateStageLayout()}))
 }
-function Ke(e){let t=F("toast");t&&(t.textContent=e,t.classList.add("show"),clearTimeout(Bz),Bz=setTimeout(()=>t.classList.remove("show"),2400))}function nd(){let e=Y.prefs||{},t=Y.characters||[];if(!t.length)return null;if(e.mode==="manual")return t.find(n=>n.id===e.manual_character_id)||t[0];let r=Y.active_session||{};return r.is_rp&&r.character_id&&t.find(o=>o.id===r.character_id)||null}function Yz(e){if(!e||!e.portraits||!e.portraits.length)return null;let t=Y.prefs&&Y.prefs.selected_portrait&&Y.prefs.selected_portrait[e.id]||null;return t&&e.portraits.some(r=>r.filename===t)?t:e.portraits[0].filename}function AT(e){let t=Y.prefs||{},r=Y.characters||[],o=F("btn-mode");o.textContent=t.mode==="auto"?"\u81EA\u52A8\u8BC6\u522B":"\u624B\u52A8\u9009\u62E9",o.classList.toggle("active",t.mode==="auto");let n=F("sel-char"),i=n.value;n.innerHTML="";for(let s of r){let c=document.createElement("option");c.value=s.id,c.textContent=`${s.name} (${(s.portraits||[]).length})`,n.appendChild(c)}e?n.value=e.id:i&&r.some(s=>s.id===i)&&(n.value=i),n.style.display=t.mode==="manual"?"inline-block":"none";let a=F("sel-portrait");if(a.innerHTML="",e&&e.portraits&&e.portraits.length>0){for(let c of e.portraits){let u=document.createElement("option");u.value=c.filename,u.textContent=c.label,a.appendChild(u)}let s=Yz(e);s&&(a.value=s),a.style.display=e.portraits.length>1?"inline-block":"none"}else a.style.display="none";F("btn-fit").textContent=t.fit==="cover"?"\u7279\u5199":"\u5168\u8EAB",F("btn-toggle").textContent=t.enabled?"\u9690\u85CF":"\u663E\u793A"}async function ka(){let e=Y.prefs||{},t=Y.active_session||{},r=nd();AT(r);let o=F("standby-view"),n=F("stage-view"),k=F("stage-card"),i=F("empty-portrait-view"),a=F("portrait-img");if(!e.enabled||!r){o.style.display="flex",n.style.display="none",resetFloatingLayout();let u=F("standby-title"),d=F("standby-sub"),p=F("standby-quick");if(p.innerHTML="",e.enabled)t.is_rp&&!t.character_id?(u.textContent="\u68C0\u6D4B\u5230 RP \u5BF9\u8BDD\uFF0C\u4F46\u89D2\u8272\u4E0D\u5728\u5E93\u4E2D",d.textContent="\u70B9\u51FB\u4E0B\u65B9\u300C+ \u65B0\u5EFA\u89D2\u8272\u300D\u6DFB\u52A0\u8BE5\u89D2\u8272\uFF0C\u6216\u624B\u52A8\u9884\u89C8\u5DF2\u6709\u89D2\u8272\u3002"):(u.textContent="\u666E\u901A\u5BF9\u8BDD \xB7 \u7ACB\u7ED8\u5DF2\u81EA\u52A8\u9690\u85CF",d.textContent="\u5728 RP \u5BF9\u8BDD\u4E2D\u5C06\u81EA\u52A8\u5207\u6362\u5BF9\u5E94\u7ACB\u7ED8\uFF1B\u7EAF\u6D4F\u89C8\u6216\u6D4B\u8BD5\u65F6\u53EF\u70B9\u4E0B\u65B9\u6309\u94AE\u3002");else{u.textContent="\u7ACB\u7ED8\u5DF2\u9690\u85CF",d.textContent="\u968F\u65F6\u53EF\u70B9\u51FB\u91CD\u65B0\u663E\u793A\uFF0C\u6216\u5173\u95ED\u4FA7\u8FB9\u680F\u6807\u7B7E\u9875\u3002";let f=document.createElement("button");f.className="ghost-btn",f.textContent="\u91CD\u65B0\u663E\u793A",f.addEventListener("click",()=>un({enabled:!0})),p.appendChild(f)}if(e.enabled){for(let h of Y.characters||[]){let v=document.createElement("button");v.className="ghost-btn",v.textContent=`${h.name} (${(h.portraits||[]).length})`,v.addEventListener("click",()=>un({mode:"manual",enabled:!0,manual_character_id:h.id})),p.appendChild(v)}let f=document.createElement("button");f.className="ghost-btn",f.textContent="+ \u65B0\u5EFA\u89D2\u8272",f.addEventListener("click",Xz),p.appendChild(f)}return}o.style.display="none",n.style.display="flex",document.documentElement.style.setProperty("--char-accent",r.accent||"#8b5cf6"),F("char-name").textContent=r.full_name||r.name,F("char-sub").textContent=r.subtitle||(e.mode==="auto"?"\u81EA\u52A8\u5339\u914D":"\u624B\u52A8\u6A21\u5F0F"),F("mode-badge").textContent=e.mode==="auto"?"AUTO":"MANUAL";let s=Yz(r);if(!s){k&&(k.style.display="none"),a.style.display="none",i.style.display="flex",F("empty-char-title").textContent=r.full_name||r.name,F("empty-char-hint").textContent=`\u628A ${r.name} \u7684\u7ACB\u7ED8\uFF08PNG / WebP / JPG / JFIF / GIF\uFF09\u76F4\u63A5\u62D6\u5230\u8FD9\u91CC\uFF0C\u6216\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u6253\u5F00\u7ACB\u7ED8\u6587\u4EF6\u5939\u653E\u5165\u3002`,td="",za=null,curFilename="",curTopBlank=0,resetFloatingLayout();return}i.style.display="none",k&&(k.style.display="flex"),a.style.display="block",a.classList.toggle("fit-cover",e.fit==="cover"),curFilename=s;let c=`${r.id}::${s}`;if(c!==td){td=c,curTopBlank=0,lastLayoutKey="";try{let u=await at.callServerTool({name:"get_portrait_image",arguments:{character_id:r.id,filename:s}}),d=u&&u.structuredContent;d&&d.dataUrl&&(za=d.dataUrl,a.src=d.dataUrl,a.alt=r.name,a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename),scheduleLayout()))}catch{Ke("\u8BFB\u53D6\u7ACB\u7ED8\u5931\u8D25")}}else za&&a.src!==za&&(a.src=za),a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename)),scheduleLayout()}var Kz=!1;async function Gz(){try{let e={};if(!Kz){let r=at.getHostContext();r&&(e.hostContext=r,Kz=!0)}let t=await at.callServerTool({name:"get_state",arguments:e});t&&t.structuredContent&&(Y=t.structuredContent,await ka())}catch{}}async function un(e){try{let t=Y.active_session&&Y.active_session.conversation_id||"",r=t?{...e,conversation_id:t}:e,o=await at.callServerTool({name:"save_prefs",arguments:r});o&&o.structuredContent&&o.structuredContent.prefs&&(Y.prefs=o.structuredContent.prefs,await ka())}catch{Ke("\u4FDD\u5B58\u8BBE\u7F6E\u5931\u8D25")}}async function Wz(e){if(!e||!e.type.startsWith("image/")){Ke("\u8BF7\u9009\u62E9\u56FE\u7247\u6587\u4EF6\uFF08PNG/WebP/JPG/GIF\uFF09");return}let t=nd()||Y.characters&&Y.characters[0];if(!t){Ke("\u89D2\u8272\u5E93\u4E3A\u7A7A");return}let r=new FileReader;r.onload=async()=>{try{Ke(`\u6B63\u5728\u5BFC\u5165 ${e.name}...`);let o=Y.active_session&&Y.active_session.conversation_id||"",n=await at.callServerTool({name:"upload_portrait",arguments:{character_id:t.id,filename:e.name,dataUrl:String(r.result||""),...o?{conversation_id:o}:{}}});if(n&&n.isError){let i=n.content&&n.content[0]&&n.content[0].text||"\u5BFC\u5165\u5931\u8D25";Ke(i);return}n&&n.structuredContent&&n.structuredContent.state&&(Y=n.structuredContent.state,td="",await ka(),Ke(`\u5DF2\u5BFC\u5165 ${t.name} \u7ACB\u7ED8\uFF1A${n.structuredContent.saved_filename}`))}catch{Ke("\u5BFC\u5165\u7ACB\u7ED8\u5931\u8D25")}},r.readAsDataURL(e)}var rd="#a78bfa";function Xz(){F("char-modal").classList.add("open"),F("inp-name").value="",F("inp-fullname").value="",F("inp-aliases").value="",F("inp-subtitle").value="",F("inp-extradir").value="",rd="#a78bfa",document.querySelectorAll(".swatch").forEach(e=>{e.classList.toggle("active",e.dataset.color===rd)}),setTimeout(()=>F("inp-name").focus(),30)}function xv(){F("char-modal").classList.remove("open")}async function UT(e){e.preventDefault();let t=F("inp-name").value.trim();if(!t){Ke("\u8BF7\u8F93\u5165\u89D2\u8272\u7B80\u79F0"),F("inp-name").focus();return}let r=Y.active_session&&Y.active_session.conversation_id||"",o=F("btn-modal-submit");o.disabled=!0;try{let n=await at.callServerTool({name:"add_character",arguments:{name:t,full_name:F("inp-fullname").value.trim(),aliases:F("inp-aliases").value.trim(),subtitle:F("inp-subtitle").value.trim(),accent:rd,extra_dir:F("inp-extradir").value.trim(),...r?{conversation_id:r}:{}}});if(n&&n.isError){let a=n.content&&n.content[0]&&n.content[0].text||"\u521B\u5EFA\u5931\u8D25";Ke(a);return}let i=n&&n.structuredContent;i&&i.state&&(Y=i.state),xv(),i&&i.character&&(!(Y.active_session&&Y.active_session.is_rp&&Y.active_session.character_id===i.character.id)&&Y.prefs&&Y.prefs.mode==="manual"?await un({mode:"manual",enabled:!0,manual_character_id:i.character.id}):await ka(),Ke(`\u5DF2\u6DFB\u52A0\u89D2\u8272\uFF1A${i.character.name}`))}catch{Ke("\u521B\u5EFA\u89D2\u8272\u5931\u8D25")}finally{o.disabled=!1}}function DT(){F("btn-add-char").addEventListener("click",Xz),F("btn-modal-cancel").addEventListener("click",xv),F("char-modal").addEventListener("click",o=>{o.target===F("char-modal")&&xv()}),F("char-form").addEventListener("submit",UT),document.querySelectorAll(".swatch").forEach(o=>{o.addEventListener("click",()=>{rd=o.dataset.color||"#a78bfa",document.querySelectorAll(".swatch").forEach(n=>n.classList.toggle("active",n===o))})}),F("btn-mode").addEventListener("click",()=>{let o=Y.prefs.mode==="auto"?"manual":"auto",n={mode:o,enabled:!0};if(o==="manual"&&!Y.prefs.manual_character_id&&Y.characters.length){let i=Y.active_session&&Y.active_session.character_id;n.manual_character_id=i||Y.characters[0].id}un(n)}),F("sel-char").addEventListener("change",o=>{un({mode:"manual",enabled:!0,manual_character_id:o.target.value})}),F("sel-portrait").addEventListener("change",o=>{let n=nd();n&&un({selected_portrait:{[n.id]:o.target.value}})}),F("btn-fit").addEventListener("click",()=>{let o=Y.prefs.fit==="cover"?"contain":"cover";un({fit:o})}),F("btn-toggle").addEventListener("click",()=>{un({enabled:!Y.prefs.enabled})});let e=()=>F("file-input").click();F("btn-upload").addEventListener("click",e),F("btn-empty-upload").addEventListener("click",e),F("file-input").addEventListener("change",o=>{let n=o.target.files&&o.target.files[0];n&&Wz(n),o.target.value=""});let t=async()=>{let o=nd();await at.callServerTool({name:"open_portraits_folder",arguments:{character_id:o?o.id:""}}),Ke("\u5DF2\u6253\u5F00\u672C\u5730\u7ACB\u7ED8\u76EE\u5F55")};F("btn-folder").addEventListener("click",t),F("btn-empty-folder").addEventListener("click",t);let imgEl=F("portrait-img");imgEl&&imgEl.addEventListener("load",()=>{curTopBlank=detectTopBlankRatio(imgEl,td,curFilename),lastLayoutKey="",scheduleLayout()}),window.addEventListener("resize",scheduleLayout);if(typeof ResizeObserver<"u"){let ro=new ResizeObserver(scheduleLayout),st=F("stage-view"),tb=document.querySelector(".toolbar");st&&ro.observe(st),tb&&ro.observe(tb)}let r=document.body;r.addEventListener("dragover",o=>{o.preventDefault(),r.classList.add("dragging")}),r.addEventListener("dragleave",o=>{o.target===r&&r.classList.remove("dragging")}),r.addEventListener("drop",o=>{o.preventDefault(),r.classList.remove("dragging");let n=o.dataTransfer&&o.dataTransfer.files&&o.dataTransfer.files[0];n&&Wz(n)})}at.ontoolresult=e=>{e&&e.structuredContent&&(Y=e.structuredContent,ka())};at.onhostcontextchanged=e=>{e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables)};async function LT(){DT(),await at.connect();let e=at.getHostContext();e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),await Gz(),jT=setInterval(()=>{document.hidden||Gz()},2500)}LT()});export default MT();
+function Ke(e){let t=F("toast");t&&(t.textContent=e,t.classList.add("show"),clearTimeout(Bz),Bz=setTimeout(()=>t.classList.remove("show"),2600))}
+var imgCache=new Map;
+async function fetchPortraitDataUrl(charId,filename){
+  if(!charId||!filename)return null;
+  let ck=`${charId}::${filename}`;
+  if(imgCache.has(ck))return imgCache.get(ck);
+  try{
+    let res=await at.callServerTool({name:"get_portrait_image",arguments:{character_id:charId,filename}});
+    let d=res&&res.structuredContent;
+    if(d&&d.dataUrl){imgCache.set(ck,d.dataUrl);return d.dataUrl}
+  }catch{}
+  return null;
+}
+function estimateTokensClient(text){
+  let s=(text||"").trim();
+  if(!s)return 0;
+  let cjk=(s.match(/[\u3400-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]/g)||[]).length;
+  return Math.round(cjk*0.85+(s.length-cjk)*0.28);
+}
+function isBoundActive(r){if(!r||!Y.binding||!Y.binding.character_id)return!1;let e=Y.prefs||{};if(e.mode==="manual")return!1;return Y.binding.character_id===r.id}
+function nd(){let e=Y.prefs||{},t=Y.characters||[];if(!t.length)return null;if(e.mode==="manual")return t.find(n=>n.id===e.manual_character_id)||t[0];let b=Y.binding;if(b&&b.character_id){let boundCh=t.find(o=>o.id===b.character_id);if(boundCh){previewCharId=null;previewConvId=null;return boundCh}}let r=Y.active_session||{};if(r.is_rp&&r.character_id){let found=t.find(o=>o.id===r.character_id);if(found){previewCharId=null;previewConvId=null;return found}}if(previewCharId){let curConv=r.conversation_id||"";if(previewConvId&&curConv&&previewConvId!==curConv){previewCharId=null;previewConvId=null;return null}let pv=t.find(o=>o.id===previewCharId);if(pv)return pv;previewCharId=null;previewConvId=null}return null}
+function isPreviewActive(r){if(!r||!previewCharId||r.id!==previewCharId)return!1;let e=Y.prefs||{},t=Y.active_session||{};if(e.mode==="manual")return!1;if(isBoundActive(r))return!1;if(t.is_rp&&t.character_id===r.id)return!1;return!0}
+function Yz(e,inPreview){if(!e||!e.portraits||!e.portraits.length)return null;if(!inPreview){if(isBoundActive(e)){let ov=Y.binding&&Y.binding.override_sprite_filename||null;if(ov&&e.portraits.some(r=>r.filename===ov))return ov;if(e.default_sprite_filename&&e.portraits.some(r=>r.filename===e.default_sprite_filename))return e.default_sprite_filename;return e.portraits[0].filename}let t=Y.prefs&&Y.prefs.selected_portrait&&Y.prefs.selected_portrait[e.id]||null;if(t&&e.portraits.some(r=>r.filename===t))return t}if(e.default_sprite_filename&&e.portraits.some(r=>r.filename===e.default_sprite_filename))return e.default_sprite_filename;return e.portraits[0].filename}
+function AT(e){let t=Y.prefs||{},r=Y.characters||[],inPv=isPreviewActive(e),o=F("btn-mode");o.textContent=t.mode==="auto"?"\u81EA\u52A8\u8BC6\u522B":"\u624B\u52A8\u9009\u62E9",o.classList.toggle("active",t.mode==="auto");let n=F("sel-char"),i=n.value;n.innerHTML="";for(let s of r){let c=document.createElement("option");c.value=s.id,c.textContent=`${s.name} (${(s.portraits||[]).length})`,n.appendChild(c)}e?n.value=e.id:i&&r.some(s=>s.id===i)&&(n.value=i),n.style.display=t.mode==="manual"?"inline-block":"none";let a=F("sel-portrait");if(a.innerHTML="",e&&e.portraits&&e.portraits.length>0){for(let c of e.portraits){let u=document.createElement("option");u.value=c.filename,u.textContent=c.label,a.appendChild(u)}let s=Yz(e,inPv);s&&(a.value=s),a.style.display=e.portraits.length>1&&!inPv?"inline-block":"none"}else a.style.display="none";F("btn-fit").textContent=t.fit==="cover"?"\u7279\u5199":"\u5168\u8EAB",F("btn-toggle").textContent=t.enabled?"\u9690\u85CF":"\u663E\u793A";let ep=F("btn-exit-preview");ep&&(ep.style.display=inPv?"inline-block":"none")}
+async function ka(){let e=Y.prefs||{},t=Y.active_session||{},r=nd(),inPv=isPreviewActive(r),inBound=isBoundActive(r);AT(r);let o=F("standby-view"),n=F("stage-view"),k=F("stage-card"),i=F("empty-portrait-view"),a=F("portrait-img");if(!e.enabled||!r){o.style.display="flex",n.style.display="none",resetFloatingLayout();let u=F("standby-title"),d=F("standby-sub"),prim=F("standby-primary"),qlbl=F("standby-quick-label"),p=F("standby-quick");prim.innerHTML="",p.innerHTML="",qlbl.style.display="none";if(e.enabled){if(t.is_rp&&!t.character_id){u.textContent="\u68C0\u6D4B\u5230 RP \u5BF9\u8BDD\uFF0C\u4F46\u89D2\u8272\u4E0D\u5728\u5E93\u4E2D";d.textContent="\u53EF\u70B9\u51FB\u4E0B\u65B9\u300C+ \u89D2\u8272 / \u7BA1\u7406\u300D\u6DFB\u52A0\u6216\u5BFC\u5165\u89D2\u8272\u5361\uFF0C\u6216\u70B9\u300C\u9009\u62E9\u89D2\u8272\u300D\u91CD\u65B0\u5F00\u5C40\u3002"}else{u.textContent="\u65B0\u5BF9\u8BDD / \u666E\u901A\u5BF9\u8BDD";d.textContent="\u70B9\u51FB\u300C\u9009\u62E9\u89D2\u8272\u300D\u62FC\u88C5\u7B2C\u4E00\u5377\u516D\u5C42 XML \u5F00\u542F\u89D2\u8272\u626E\u6F14\uFF0C\u6216\u7BA1\u7406\u672C\u5730\u89D2\u8272\u5361\u5E93\u3002"}let bPick=document.createElement("button");bPick.className="primary-btn",bPick.textContent="\u9009\u62E9\u89D2\u8272",bPick.addEventListener("click",()=>openPicker()),prim.appendChild(bPick);let bMgr=document.createElement("button");bMgr.className="ghost-btn",bMgr.style.marginTop="0",bMgr.textContent="+ \u89D2\u8272 / \u7BA1\u7406",bMgr.addEventListener("click",()=>openManager()),prim.appendChild(bMgr);if((Y.characters||[]).length>0){qlbl.style.display="";for(let h of Y.characters){let v=document.createElement("button");v.className="ghost-btn",v.textContent=`${h.name} (${(h.portraits||[]).length})`,v.addEventListener("click",()=>un({mode:"manual",enabled:!0,manual_character_id:h.id})),p.appendChild(v)}}}else{u.textContent="\u7ACB\u7ED8\u5DF2\u9690\u85CF",d.textContent="\u968F\u65F6\u53EF\u70B9\u51FB\u91CD\u65B0\u663E\u793A\uFF0C\u6216\u5173\u95ED\u4FA7\u8FB9\u680F\u6807\u7B7E\u9875\u3002";let f=document.createElement("button");f.className="primary-btn",f.textContent="\u91CD\u65B0\u663E\u793A",f.addEventListener("click",()=>un({enabled:!0})),prim.appendChild(f)}return}o.style.display="none",n.style.display="flex",document.documentElement.style.setProperty("--char-accent",r.accent||"#8b5cf6"),F("char-name").textContent=r.full_name||r.name,F("char-sub").textContent=inPv?"\u9884\u89C8\u6001 \xB7 \u8BF7 Ctrl+V \u7C98\u8D34\u5E76\u53D1\u9001\u9996\u6761\u6D88\u606F":(r.subtitle||(inBound?(Y.binding&&Y.binding.override_valid?"\u5DF2\u7ED1\u5B9A \xB7 \u5355\u5BF9\u8BDD\u7ACB\u7ED8":"\u5DF2\u7ED1\u5B9A\u5BF9\u8BDD"):(e.mode==="auto"?"\u81EA\u52A8\u5339\u914D":"\u624B\u52A8\u6A21\u5F0F"))),F("mode-badge").textContent=inPv?"PREVIEW":(inBound?"BOUND":(e.mode==="auto"?"AUTO":"MANUAL"));let s=Yz(r,inPv);if(!s){k&&(k.style.display="none"),a.style.display="none",i.style.display="flex",F("empty-char-title").textContent=r.full_name||r.name,F("empty-char-hint").textContent=inPv?`\u5DF2\u590D\u5236 ${r.name} \u7684\u7B2C\u4E00\u5377\u516D\u5C42 XML\uFF08\u8BE5\u89D2\u8272\u6682\u65E0\u7ACB\u7ED8\uFF0C\u53EF\u62D6\u5165\u56FE\u7247\u6216\u76F4\u63A5 Ctrl+V \u5F00\u804A\uFF09\u3002`:`\u628A ${r.name} \u7684\u7ACB\u7ED8\uFF08PNG / WebP / JPG / JFIF / GIF\uFF09\u76F4\u63A5\u62D6\u5230\u8FD9\u91CC\uFF0C\u6216\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u6253\u5F00\u7ACB\u7ED8\u6587\u4EF6\u5939\u653E\u5165\u3002`,td="",za=null,curFilename="",curTopBlank=0,resetFloatingLayout();return}i.style.display="none",k&&(k.style.display="flex"),a.style.display="block",a.classList.toggle("fit-cover",e.fit==="cover"),curFilename=s;let c=`${r.id}::${s}`;if(c!==td){td=c,curTopBlank=0,lastLayoutKey="";let dataUrl=await fetchPortraitDataUrl(r.id,s);if(dataUrl){za=dataUrl,a.src=dataUrl,a.alt=r.name,a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename),scheduleLayout())}else Ke("\u8BFB\u53D6\u7ACB\u7ED8\u5931\u8D25")}else za&&a.src!==za&&(a.src=za),a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename)),scheduleLayout()}
+var Kz=!1,isGlobalSurface=!1,globalAutoOpened=!1,mgrOpen=!1,pickerOpen=!1,previewCharId=null,previewConvId=null,pickCharId=null,pickGreetIdx=0,pickGreetEdited=!1,mgrSelectedId=null,mgrGreetings=[],mgrGreetIdx=0,mgrDeleteArmed=!1,mgrDeleteTimer=null,mgrUploadTarget="",mgrJsonImportMode="new",rd="#a78bfa";
+async function Gz(){if(mgrOpen||pickerOpen)return;try{let e={},r=at.getHostContext();r&&(e.hostContext=r);let t=await at.callServerTool({name:"get_state",arguments:e});t&&t.structuredContent&&(Y=t.structuredContent,await ka())}catch{}}
+async function handlePortraitSwitch(ch,filename){if(!ch||!filename)return;if(isBoundActive(ch)){try{let convId=(Y.binding&&Y.binding.conversation_id)||(Y.active_session&&Y.active_session.conversation_id)||"",hc=at.getHostContext(),args={character_id:ch.id,filename,...(convId?{conversation_id:convId}:{}),...(hc?{hostContext:hc}:{})};let res=await at.callServerTool({name:"set_conversation_sprite",arguments:args});if(res&&res.isError){Ke(res.content&&res.content[0]&&res.content[0].text||"\u5207\u6362\u7ACB\u7ED8\u5931\u8D25");return}let sc=res&&res.structuredContent;if(sc&&sc.state){Y=sc.state;await ka()}Ke("\u5DF2\u4E3A\u5F53\u524D\u5BF9\u8BDD\u5207\u6362\u7ACB\u7ED8\uFF08\u4E0D\u5F71\u54CD\u9ED8\u8BA4\u7ACB\u7ED8\uFF09")}catch{Ke("\u5207\u6362\u7ACB\u7ED8\u5931\u8D25")}return}await un({selected_portrait:{[ch.id]:filename}})}
+async function un(e){try{let t=Y.active_session&&Y.active_session.conversation_id||"",r=t?{...e,conversation_id:t}:e,o=await at.callServerTool({name:"save_prefs",arguments:r});o&&o.structuredContent&&o.structuredContent.prefs&&(Y.prefs=o.structuredContent.prefs,await ka())}catch{Ke("\u4FDD\u5B58\u8BBE\u7F6E\u5931\u8D25")}}
+async function Wz(e){if(!e||!e.type.startsWith("image/")){Ke("\u8BF7\u9009\u62E9\u56FE\u7247\u6587\u4EF6\uFF08PNG/WebP/JPG/GIF\uFF09");return}let t=nd()||Y.characters&&Y.characters[0];if(!t){Ke("\u89D2\u8272\u5E93\u4E3A\u7A7A");return}let r=new FileReader;r.onload=async()=>{try{Ke(`\u6B63\u5728\u5BFC\u5165 ${e.name}...`);let o=Y.active_session&&Y.active_session.conversation_id||"",n=await at.callServerTool({name:"upload_portrait",arguments:{character_id:t.id,filename:e.name,dataUrl:String(r.result||""),...o?{conversation_id:o}:{}}});if(n&&n.isError){let i=n.content&&n.content[0]&&n.content[0].text||"\u5BFC\u5165\u5931\u8D25";Ke(i);return}n&&n.structuredContent&&n.structuredContent.state&&(Y=n.structuredContent.state,td="",await ka(),Ke(`\u5DF2\u5BFC\u5165 ${t.name} \u7ACB\u7ED8\uFF1A${n.structuredContent.saved_filename}`))}catch{Ke("\u5BFC\u5165\u7ACB\u7ED8\u5931\u8D25")}},r.readAsDataURL(e)}
+function mgrFindChar(id){return id?(Y.characters||[]).find(c=>c.id===id)||null:null}
+function setSwatchColor(color){
+  rd=color||"#a78bfa";
+  document.querySelectorAll(".swatch").forEach(btn=>btn.classList.toggle("active",btn.dataset.color===rd));
+}
+function resetDeleteArm(){
+  mgrDeleteArmed=!1;
+  if(mgrDeleteTimer){clearTimeout(mgrDeleteTimer);mgrDeleteTimer=null}
+  let btn=F("btn-mgr-delete");
+  if(btn){btn.classList.remove("armed");btn.textContent="\u5220\u9664"}
+}
+function updateMgrTokenMeter(){
+  let desc=F("inp-desc").value||"",wb=F("inp-wb").value||"",ex=F("inp-example").value||"";
+  let tDesc=estimateTokensClient(desc),tWb=estimateTokensClient(wb),tEx=estimateTokensClient(ex);
+  let total=tDesc+tWb+tEx+((tDesc||tWb)?120:0);
+  F("cnt-desc").textContent=`${desc.trim().length} \u5B57 \xB7 ~${tDesc} tok`;
+  F("cnt-wb").textContent=`${wb.trim().length} \u5B57 \xB7 ~${tWb} tok`;
+  F("cnt-example").textContent=`${ex.trim().length} \u5B57 \xB7 ~${tEx} tok`;
+  F("mgr-token-text").textContent=`\u9759\u6001\u5C42\u9884\u4F30 ~${total.toLocaleString()} tokens`;
+  let fill=F("mgr-token-fill");
+  let pct=Math.min(100,Math.round((total/64000)*100));
+  fill.style.width=`${pct}%`;
+  fill.style.backgroundColor=total>45000?"#f87171":total>20000?"#fbbf24":"#34d399";
+}
+function renderMgrGreetings(){
+  let n=mgrGreetings.length;
+  if(n===0){
+    mgrGreetIdx=0;
+    F("mgr-greet-page").textContent="0 / 0";
+    F("mgr-greet-default-pill").classList.remove("show");
+    F("btn-greet-prev").disabled=!0;
+    F("btn-greet-next").disabled=!0;
+    F("btn-greet-set-default").disabled=!0;
+    F("btn-greet-del").disabled=!0;
+    F("inp-greeting").value="";
+    return;
+  }
+  if(mgrGreetIdx<0)mgrGreetIdx=0;
+  if(mgrGreetIdx>=n)mgrGreetIdx=n-1;
+  F("mgr-greet-page").textContent=`${mgrGreetIdx+1} / ${n}`;
+  F("mgr-greet-default-pill").classList.toggle("show",mgrGreetIdx===0);
+  F("btn-greet-prev").disabled=n<=1;
+  F("btn-greet-next").disabled=n<=1;
+  F("btn-greet-set-default").disabled=mgrGreetIdx===0;
+  F("btn-greet-del").disabled=!1;
+  F("inp-greeting").value=mgrGreetings[mgrGreetIdx]||"";
+}
+async function updateMgrSpritePreviews(ch){
+  let dImg=F("prev-default-img"),dPh=F("prev-default-ph"),aImg=F("prev-avatar-img"),aPh=F("prev-avatar-ph");
+  if(!ch){
+    dImg.classList.remove("loaded");dImg.removeAttribute("src");dPh.style.display="";
+    aImg.classList.remove("loaded");aImg.removeAttribute("src");aPh.style.display="";
+    return;
+  }
+  let defRef=F("sel-default-sprite").value||ch.default_sprite_filename||(ch.portraits&&ch.portraits[0]&&ch.portraits[0].filename)||"";
+  let avRef=F("sel-avatar-sprite").value||defRef;
+  if(defRef){
+    let url=await fetchPortraitDataUrl(ch.id,defRef);
+    if(url){dImg.src=url;dImg.classList.add("loaded");dPh.style.display="none"}
+    else{dImg.classList.remove("loaded");dPh.style.display=""}
+  }else{dImg.classList.remove("loaded");dPh.style.display=""}
+  if(avRef){
+    let url=await fetchPortraitDataUrl(ch.id,avRef);
+    if(url){aImg.src=url;aImg.classList.add("loaded");aPh.style.display="none"}
+    else{aImg.classList.remove("loaded");aPh.style.display=""}
+  }else{aImg.classList.remove("loaded");aPh.style.display=""}
+}
+function renderMgrSidebar(){
+  let list=F("mgr-char-list");
+  list.innerHTML="";
+  for(let ch of Y.characters||[]){
+    let item=document.createElement("button");
+    item.type="button";
+    item.className="mgr-char-item"+(mgrSelectedId===ch.id?" active":"");
+    let dot=document.createElement("div");
+    dot.className="mgr-char-dot";
+    dot.style.background=ch.accent||"#a78bfa";
+    dot.textContent=(ch.name||"?").slice(0,1);
+    let avFile=ch.avatar_filename||ch.default_sprite_filename||(ch.portraits&&ch.portraits[0]&&ch.portraits[0].filename)||"";
+    if(avFile){
+      fetchPortraitDataUrl(ch.id,avFile).then(url=>{
+        if(url&&dot.isConnected){
+          dot.textContent="";
+          let im=document.createElement("img");
+          im.src=url;
+          dot.appendChild(im);
+        }
+      });
+    }
+    let meta=document.createElement("div");
+    meta.className="mgr-char-meta";
+    let nm=document.createElement("div");
+    nm.className="mgr-char-name";
+    nm.textContent=ch.name;
+    let sub=document.createElement("div");
+    sub.className="mgr-char-sub";
+    let gCnt=(ch.greetings||[]).length;
+    sub.textContent=ch.has_card_content?`\u5361\xB7${gCnt}\u5F00\u573A\xB7${(ch.portraits||[]).length}\u56FE`:`${(ch.portraits||[]).length} \u5F20\u7ACB\u7ED8`;
+    meta.appendChild(nm);
+    meta.appendChild(sub);
+    item.appendChild(dot);
+    item.appendChild(meta);
+    item.addEventListener("click",()=>loadCharIntoEditor(ch.id));
+    list.appendChild(item);
+  }
+}
+function populateSpriteSelects(ch){
+  let selDef=F("sel-default-sprite"),selAv=F("sel-avatar-sprite");
+  selDef.innerHTML="";
+  selAv.innerHTML="";
+  let o0=document.createElement("option");o0.value="";o0.textContent="\uFF08\u81EA\u52A8\u4F7F\u7528\u9996\u5F20\u7ACB\u7ED8\uFF09";selDef.appendChild(o0);
+  let a0=document.createElement("option");a0.value="";a0.textContent="\uFF08\u8DDF\u968F\u9ED8\u8BA4\u7ACB\u7ED8\uFF09";selAv.appendChild(a0);
+  if(ch&&ch.portraits){
+    for(let p of ch.portraits){
+      let val=p.ref||p.filename;
+      let od=document.createElement("option");od.value=val;od.textContent=p.label;selDef.appendChild(od);
+      let oa=document.createElement("option");oa.value=val;oa.textContent=p.label;selAv.appendChild(oa);
+    }
+    if(ch.default_sprite){
+      if(![...selDef.options].some(o=>o.value===ch.default_sprite)){
+        let ex=document.createElement("option");ex.value=ch.default_sprite;ex.textContent=ch.default_sprite;selDef.appendChild(ex);
+      }
+      selDef.value=ch.default_sprite;
+    }
+    if(ch.avatar){
+      if(![...selAv.options].some(o=>o.value===ch.avatar)){
+        let ex=document.createElement("option");ex.value=ch.avatar;ex.textContent=ch.avatar;selAv.appendChild(ex);
+      }
+      selAv.value=ch.avatar;
+    }
+  }
+  let isNew=!ch;
+  selDef.disabled=isNew;
+  selAv.disabled=isNew;
+  F("btn-upload-default").disabled=isNew;
+  F("btn-upload-avatar").disabled=isNew;
+  F("btn-mgr-open-folder").disabled=isNew;
+  F("mgr-sprite-count").textContent=ch?`${(ch.portraits||[]).length} \u5F20\u7ACB\u7ED8`:"\u672A\u4FDD\u5B58";
+  F("mgr-sprite-hint").textContent=isNew?"\u5148\u4FDD\u5B58\u89D2\u8272\u5361\uFF0C\u5373\u53EF\u4E0A\u4F20\u6216\u70B9\u9009\u9ED8\u8BA4\u7ACB\u7ED8\u4E0E\u5934\u50CF\u3002":"\u53EF\u76F4\u63A5\u4ECE\u4E0B\u62C9\u6846\u70B9\u9009\u5DF2\u6709\u7ACB\u7ED8\uFF0C\u6216\u4E0A\u4F20\u672C\u5730\u56FE\u7247\u81EA\u52A8\u5B58\u5165\u89D2\u8272\u7ACB\u7ED8\u76EE\u5F55\u3002";
+}
+function loadCharIntoEditor(charId){
+  resetDeleteArm();
+  mgrSelectedId=charId||null;
+  let ch=mgrFindChar(mgrSelectedId);
+  renderMgrSidebar();
+  if(!ch){
+    F("mgr-header-title").textContent="\u89D2\u8272\u5361\u7BA1\u7406 \xB7 \u65B0\u5EFA\u89D2\u8272";
+    F("mgr-card-id-badge").textContent="\u65B0\u5EFA";
+    F("inp-name").value="";
+    F("inp-fullname").value="";
+    F("inp-default-user").value="";
+    F("inp-subtitle").value="";
+    F("inp-aliases").value="";
+    F("inp-extradir").value="";
+    F("inp-desc").value="";
+    F("inp-wb").value="";
+    F("inp-example").value="";
+    setSwatchColor("#a78bfa");
+    mgrGreetings=[];
+    mgrGreetIdx=0;
+    renderMgrGreetings();
+    populateSpriteSelects(null);
+    updateMgrSpritePreviews(null);
+    updateMgrTokenMeter();
+    F("btn-mgr-delete").style.display="none";
+    F("btn-mgr-import-overwrite").style.display="none";
+    F("btn-modal-submit").textContent="\u521B\u5EFA\u89D2\u8272\u5361";
+    setTimeout(()=>F("inp-name").focus(),30);
+    return;
+  }
+  F("mgr-header-title").textContent=`\u89D2\u8272\u5361\u7BA1\u7406 \xB7 ${ch.name}`;
+  F("mgr-card-id-badge").textContent=`ID: ${ch.id}`;
+  F("inp-name").value=ch.name||"";
+  F("inp-fullname").value=ch.full_name||"";
+  F("inp-default-user").value=ch.default_user_name||"";
+  F("inp-subtitle").value=ch.subtitle||"";
+  F("inp-aliases").value=(ch.aliases||[]).join(", ");
+  F("inp-extradir").value=(ch.extra_dirs||[]).join(", ");
+  F("inp-desc").value=ch.description||"";
+  F("inp-wb").value=ch.worldbook||"";
+  F("inp-example").value=ch.mes_example||"";
+  setSwatchColor(ch.accent||"#a78bfa");
+  mgrGreetings=[...(ch.greetings||[])];
+  mgrGreetIdx=0;
+  renderMgrGreetings();
+  populateSpriteSelects(ch);
+  updateMgrSpritePreviews(ch);
+  updateMgrTokenMeter();
+  F("btn-mgr-delete").style.display="";
+  F("btn-mgr-import-overwrite").style.display="";
+  F("btn-modal-submit").textContent="\u4FDD\u5B58\u89D2\u8272\u5361";
+}
+function openManager(targetCharId){
+  mgrOpen=!0;
+  F("char-modal").classList.add("open");
+  let initialId=targetCharId;
+  if(initialId===void 0){
+    let active=nd();
+    initialId=active?active.id:(Y.characters&&Y.characters[0]?Y.characters[0].id:null);
+  }
+  loadCharIntoEditor(initialId);
+}
+function closeManager(){
+  mgrOpen=!1;
+  resetDeleteArm();
+  F("char-modal").classList.remove("open");
+  if(pickerOpen){
+    if(F("picker-step2").style.display!=="none"&&pickCharId&&mgrFindChar(pickCharId)){
+      openPickerStep2(pickCharId);
+    }else{
+      renderPickerGrid();
+    }
+  }else{
+    ka();
+  }
+}
+function openPicker(){
+  pickerOpen=!0;
+  F("picker-modal").classList.add("open");
+  F("picker-step1").style.display="flex";
+  F("picker-step2").style.display="none";
+  F("pick-search").value="";
+  renderPickerGrid();
+  setTimeout(()=>F("pick-search").focus(),30);
+}
+function closePicker(){
+  pickerOpen=!1;
+  F("picker-modal").classList.remove("open");
+  ka();
+}
+function renderPickerGrid(){
+  let grid=F("pick-grid");
+  grid.innerHTML="";
+  let q=(F("pick-search").value||"").trim().toLowerCase();
+  let chars=(Y.characters||[]).filter(ch=>{
+    if(!q)return!0;
+    let hay=[ch.name,ch.full_name,ch.subtitle,...(ch.aliases||[])].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+  if(!chars.length){
+    let emp=document.createElement("div");
+    emp.className="pick-empty";
+    let txt=document.createElement("div");
+    txt.textContent=(Y.characters||[]).length?"\u6CA1\u6709\u5339\u914D\u7684\u89D2\u8272":"\u89D2\u8272\u5E93\u4E3A\u7A7A\uFF0C\u5148\u65B0\u5EFA\u6216\u5BFC\u5165\u4E00\u5F20\u89D2\u8272\u5361\u5427\u3002";
+    emp.appendChild(txt);
+    let btn=document.createElement("button");
+    btn.type="button";
+    btn.className="primary-btn";
+    btn.textContent="+ \u65B0\u5EFA / \u5BFC\u5165\u89D2\u8272";
+    btn.addEventListener("click",()=>openManager(null));
+    emp.appendChild(btn);
+    grid.appendChild(emp);
+    return;
+  }
+  for(let ch of chars){
+    let card=document.createElement("div");
+    card.className="pick-card";
+    card.style.setProperty("--card-accent",ch.accent||"#a78bfa");
+    card.addEventListener("click",()=>openPickerStep2(ch.id));
+
+    let thumb=document.createElement("div");
+    thumb.className="pick-thumb";
+    let ph=document.createElement("div");
+    ph.className="pick-thumb-ph";
+    ph.textContent=(ch.name||"?").slice(0,1);
+    thumb.appendChild(ph);
+
+    let avFile=ch.avatar_filename||ch.default_sprite_filename||(ch.portraits&&ch.portraits[0]&&ch.portraits[0].filename)||"";
+    if(avFile){
+      fetchPortraitDataUrl(ch.id,avFile).then(url=>{
+        if(url&&thumb.isConnected){
+          let im=document.createElement("img");
+          im.src=url;
+          im.alt=ch.name;
+          ph.remove();
+          thumb.appendChild(im);
+        }
+      });
+    }
+
+    let editBtn=document.createElement("button");
+    editBtn.type="button";
+    editBtn.className="pick-edit-btn";
+    editBtn.title="\u7F16\u8F91\u89D2\u8272\u5361";
+    editBtn.textContent="\u270E";
+    editBtn.addEventListener("click",ev=>{ev.stopPropagation();openManager(ch.id)});
+    thumb.appendChild(editBtn);
+
+    let foot=document.createElement("div");
+    foot.className="pick-card-foot";
+    let nm=document.createElement("div");
+    nm.className="pick-card-name";
+    nm.textContent=ch.full_name||ch.name;
+    let sub=document.createElement("div");
+    sub.className="pick-card-sub";
+    let gCnt=(ch.greetings||[]).length;
+    let tag=ch.has_card_content?`${gCnt}\u5F00\u573A\xB7~${(ch.token_estimate&&ch.token_estimate.total||0)}t`:"\u672A\u586B\u8BBE\u5B9A";
+    sub.textContent=ch.subtitle?`${ch.subtitle} \xB7 ${tag}`:tag;
+    foot.appendChild(nm);
+    foot.appendChild(sub);
+
+    card.appendChild(thumb);
+    card.appendChild(foot);
+    grid.appendChild(card);
+  }
+}
+function renderPickerGreeting(){
+  let ch=mgrFindChar(pickCharId);
+  if(!ch)return;
+  let gs=ch.greetings||[];
+  let n=gs.length;
+  if(n===0){
+    pickGreetIdx=0;
+    F("pick-greet-page").textContent="0 / 0";
+    F("pick-greet-default-pill").classList.remove("show");
+    F("btn-pick-gprev").disabled=!0;
+    F("btn-pick-gnext").disabled=!0;
+    F("pick-greeting-text").value="";
+  }else{
+    if(pickGreetIdx<0)pickGreetIdx=0;
+    if(pickGreetIdx>=n)pickGreetIdx=n-1;
+    F("pick-greet-page").textContent=`${pickGreetIdx+1} / ${n}`;
+    F("pick-greet-default-pill").classList.toggle("show",pickGreetIdx===0&&!pickGreetEdited);
+    F("btn-pick-gprev").disabled=n<=1;
+    F("btn-pick-gnext").disabled=n<=1;
+    F("pick-greeting-text").value=gs[pickGreetIdx]||"";
+  }
+}
+function openPickerStep2(charId){
+  let ch=mgrFindChar(charId);
+  if(!ch)return;
+  pickCharId=ch.id;
+  pickGreetIdx=0;
+  pickGreetEdited=!1;
+  F("picker-step1").style.display="none";
+  F("picker-step2").style.display="flex";
+  F("pick-step2-title").textContent=`${ch.name} \xB7 \u9009\u62E9\u5F00\u573A\u767D`;
+  F("pick-banner-name").textContent=ch.full_name||ch.name;
+  let bits=[];
+  if(ch.worldbook)bits.push("\u542B\u4E16\u754C\u4E66");
+  if(ch.description)bits.push("\u542B\u89D2\u8272\u8BBE\u5B9A");
+  if(ch.mes_example)bits.push("\u542B\u53C2\u8003\u5BF9\u8BDD");
+  let tok=ch.token_estimate&&ch.token_estimate.total||0;
+  bits.push(`\u9759\u6001\u5C42 ~${tok.toLocaleString()} tok`);
+  F("pick-banner-meta").textContent=bits.join(" \xB7 ");
+
+  let avBox=F("pick-banner-av");
+  avBox.style.background=ch.accent||"#a78bfa";
+  avBox.textContent=(ch.name||"?").slice(0,1);
+  let avFile=ch.avatar_filename||ch.default_sprite_filename||(ch.portraits&&ch.portraits[0]&&ch.portraits[0].filename)||"";
+  if(avFile){
+    fetchPortraitDataUrl(ch.id,avFile).then(url=>{
+      if(url&&avBox.isConnected&&pickCharId===ch.id){
+        avBox.textContent="";
+        let im=document.createElement("img");
+        im.src=url;
+        avBox.appendChild(im);
+      }
+    });
+  }
+
+  F("pick-user-name").value=ch.default_user_name||"";
+  let hasEx=!!(ch.mes_example&&ch.mes_example.trim());
+  F("pick-inc-example").checked=hasEx;
+  F("pick-inc-example").disabled=!hasEx;
+  F("pick-inc-example-wrap").style.opacity=hasEx?"1":"0.5";
+  renderPickerGreeting();
+}
+function openCopyFallback(xmlText){
+  F("copy-fallback-text").value=xmlText||"";
+  F("copy-fallback-modal").classList.add("open");
+  setTimeout(()=>{let el=F("copy-fallback-text");el.focus();el.select()},40);
+}
+async function tryBrowserClipboard(text){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      await navigator.clipboard.writeText(text);
+      return!0;
+    }
+  }catch{}
+  try{
+    let ta=document.createElement("textarea");
+    ta.value=text;
+    ta.style.position="fixed";
+    ta.style.opacity="0";
+    document.body.appendChild(ta);
+    ta.select();
+    let ok=document.execCommand("copy");
+    ta.remove();
+    return!!ok;
+  }catch{
+    return!1;
+  }
+}
+async function handleInjectVolume1(){
+  let ch=mgrFindChar(pickCharId);
+  if(!ch)return;
+  let btn=F("btn-pick-inject");
+  btn.disabled=!0;
+  try{
+    let res=await at.callServerTool({
+      name:"build_volume1_pack",
+      arguments:{
+        character_id:ch.id,
+        greeting:F("pick-greeting-text").value,
+        user_name:F("pick-user-name").value.trim(),
+        include_mes_example:F("pick-inc-example").checked,
+        copy_to_clipboard:!0,
+      },
+    });
+    if(res&&res.isError){
+      Ke(res.content&&res.content[0]&&res.content[0].text||"\u62FC\u88C5\u516D\u5C42 XML \u5931\u8D25");
+      return;
+    }
+    let sc=res&&res.structuredContent;
+    if(!sc||!sc.xml){Ke("\u62FC\u88C5\u7ED3\u679C\u4E3A\u7A7A");return}
+
+    let copied=!!sc.copied;
+    if(!copied){
+      copied=await tryBrowserClipboard(sc.xml);
+    }
+
+    // Enter frontend-only preview state (NEVER writes conversation_bindings.json!)
+    previewCharId=ch.id;
+    previewConvId=(Y.active_session&&Y.active_session.conversation_id)||"";
+    td="";
+    pickerOpen=!1;
+    F("picker-modal").classList.remove("open");
+    await ka();
+
+    if(copied){
+      Ke(isGlobalSurface?`\u5DF2\u590D\u5236\u516D\u5C42 XML\uFF08~${(sc.est_tokens||0).toLocaleString()} tok\uFF09\uFF0C\u8BF7\u5207\u5230\u300C\u65B0\u5EFA\u5BF9\u8BDD\u300D\u6309 Ctrl+V \u7C98\u8D34\u53D1\u9001`:`\u5DF2\u590D\u5236\u516D\u5C42 XML\uFF08~${(sc.est_tokens||0).toLocaleString()} tok\uFF09\uFF0C\u8BF7\u6309 Ctrl+V \u7C98\u8D34\u540E\u53D1\u9001`);
+    }else{
+      openCopyFallback(sc.xml);
+    }
+  }catch{
+    Ke("\u62FC\u88C5\u516D\u5C42 XML \u5931\u8D25");
+  }finally{
+    btn.disabled=!1;
+  }
+}
+async function handleSaveCharacterCard(e){
+  e.preventDefault();
+  let name=F("inp-name").value.trim();
+  if(!name){Ke("\u8BF7\u8F93\u5165\u89D2\u8272\u7B80\u79F0");F("inp-name").focus();return}
+  let convId=Y.active_session&&Y.active_session.conversation_id||"";
+  let btn=F("btn-modal-submit");
+  btn.disabled=!0;
+  try{
+    let cleanedGreetings=mgrGreetings.map(g=>(g||"").trim()).filter(Boolean);
+    let payload={
+      name,
+      full_name:F("inp-fullname").value.trim(),
+      default_user_name:F("inp-default-user").value.trim(),
+      subtitle:F("inp-subtitle").value.trim(),
+      aliases:F("inp-aliases").value.trim(),
+      extra_dirs:F("inp-extradir").value.trim(),
+      accent:rd,
+      default_sprite:F("sel-default-sprite").value||"",
+      avatar:F("sel-avatar-sprite").value||"",
+      description:F("inp-desc").value,
+      worldbook:F("inp-wb").value,
+      mes_example:F("inp-example").value,
+      greetings:cleanedGreetings,
+      default_greeting_index:0,
+      ...(mgrSelectedId?{character_id:mgrSelectedId}:{}),
+      ...(convId?{conversation_id:convId}:{}),
+    };
+    let res=await at.callServerTool({name:"save_character_card",arguments:payload});
+    if(res&&res.isError){
+      Ke(res.content&&res.content[0]&&res.content[0].text||"\u4FDD\u5B58\u5931\u8D25");
+      return;
+    }
+    let sc=res&&res.structuredContent;
+    if(sc&&sc.state)Y=sc.state;
+    let savedId=sc&&sc.character&&sc.character.id||mgrSelectedId;
+    td="";
+    loadCharIntoEditor(savedId);
+    Ke(`\u5DF2\u4FDD\u5B58\u89D2\u8272\u5361\uFF1A${name}`);
+  }catch{
+    Ke("\u4FDD\u5B58\u89D2\u8272\u5361\u5931\u8D25");
+  }finally{
+    btn.disabled=!1;
+  }
+}
+async function handleDeleteCharacterCard(){
+  if(!mgrSelectedId)return;
+  let btn=F("btn-mgr-delete");
+  if(!mgrDeleteArmed){
+    mgrDeleteArmed=!0;
+    btn.classList.add("armed");
+    btn.textContent="\u786E\u8BA4\u5220\u9664\uFF1F";
+    mgrDeleteTimer=setTimeout(resetDeleteArm,3200);
+    return;
+  }
+  resetDeleteArm();
+  let convId=Y.active_session&&Y.active_session.conversation_id||"";
+  try{
+    let res=await at.callServerTool({name:"delete_character_card",arguments:{character_id:mgrSelectedId,...(convId?{conversation_id:convId}:{})}});
+    if(res&&res.isError){Ke("\u5220\u9664\u5931\u8D25");return}
+    let sc=res&&res.structuredContent;
+    if(sc&&sc.state)Y=sc.state;
+    td="";
+    let nextId=Y.characters&&Y.characters[0]?Y.characters[0].id:null;
+    loadCharIntoEditor(nextId);
+    Ke("\u5DF2\u5220\u9664\u89D2\u8272\u5361\uFF08\u7ACB\u7ED8\u56FE\u7247\u5DF2\u4FDD\u7559\uFF09");
+  }catch{
+    Ke("\u5220\u9664\u89D2\u8272\u5361\u5931\u8D25");
+  }
+}
+async function handleMgrSpriteUpload(file){
+  if(!file||!file.type.startsWith("image/")){Ke("\u8BF7\u9009\u62E9\u56FE\u7247\u6587\u4EF6");return}
+  let ch=mgrFindChar(mgrSelectedId);
+  if(!ch){Ke("\u8BF7\u5148\u4FDD\u5B58\u89D2\u8272\u5361\u518D\u4E0A\u4F20\u56FE\u7247");return}
+  let reader=new FileReader;
+  reader.onload=async()=>{
+    try{
+      Ke(`\u6B63\u5728\u4E0A\u4F20 ${file.name}...`);
+      let convId=Y.active_session&&Y.active_session.conversation_id||"";
+      let res=await at.callServerTool({
+        name:"upload_portrait",
+        arguments:{
+          character_id:ch.id,
+          filename:file.name,
+          dataUrl:String(reader.result||""),
+          set_as:mgrUploadTarget,
+          skip_select_pref:!0,
+          ...(convId?{conversation_id:convId}:{}),
+        },
+      });
+      if(res&&res.isError){Ke(res.content&&res.content[0]&&res.content[0].text||"\u4E0A\u4F20\u5931\u8D25");return}
+      let sc=res&&res.structuredContent;
+      if(sc&&sc.state)Y=sc.state;
+      let updated=mgrFindChar(ch.id);
+      if(updated){
+        populateSpriteSelects(updated);
+        if(mgrUploadTarget==="default_sprite"&&sc.saved_ref)F("sel-default-sprite").value=sc.saved_ref;
+        if(mgrUploadTarget==="avatar"&&sc.saved_ref)F("sel-avatar-sprite").value=sc.saved_ref;
+        await updateMgrSpritePreviews(updated);
+        renderMgrSidebar();
+      }
+      Ke(mgrUploadTarget==="avatar"?`\u5DF2\u8BBE\u4E3A\u5934\u50CF\uFF1A${sc.saved_filename}`:`\u5DF2\u8BBE\u4E3A\u9ED8\u8BA4\u7ACB\u7ED8\uFF1A${sc.saved_filename}`);
+    }catch{
+      Ke("\u4E0A\u4F20\u56FE\u7247\u5931\u8D25");
+    }
+  };
+  reader.readAsDataURL(file);
+}
+async function handleJsonImportFile(file){
+  if(!file)return;
+  let reader=new FileReader;
+  reader.onload=async()=>{
+    try{
+      let text=String(reader.result||"");
+      let convId=Y.active_session&&Y.active_session.conversation_id||"";
+      let args={json_text:text,...(convId?{conversation_id:convId}:{})};
+      if(mgrJsonImportMode==="overwrite"&&mgrSelectedId){
+        args.character_id=mgrSelectedId;
+      }
+      let res=await at.callServerTool({name:"import_character_json",arguments:args});
+      if(res&&res.isError){
+        Ke(res.content&&res.content[0]&&res.content[0].text||"\u5BFC\u5165 JSON \u5931\u8D25");
+        return;
+      }
+      let sc=res&&res.structuredContent;
+      if(sc&&sc.state)Y=sc.state;
+      let cid=sc&&sc.character&&sc.character.id||mgrSelectedId;
+      td="";
+      loadCharIntoEditor(cid);
+      Ke(`\u5DF2\u5BFC\u5165\u89D2\u8272\u5361\uFF1A${sc.character.full_name||sc.character.name}`);
+    }catch{
+      Ke("\u5BFC\u5165\u9152\u9986 JSON \u5931\u8D25");
+    }
+  };
+  reader.readAsText(file,"utf-8");
+}
+function DT(){
+  F("btn-pick-char").addEventListener("click",()=>openPicker());
+  F("btn-exit-preview").addEventListener("click",()=>{previewCharId=null;previewConvId=null;td="";ka();Ke("\u5DF2\u9000\u51FA\u9884\u89C8\u6001")});
+  F("btn-pick-close1").addEventListener("click",closePicker);
+  F("btn-pick-close2").addEventListener("click",closePicker);
+  F("btn-pick-manage").addEventListener("click",()=>openManager());
+  F("btn-pick-edit-cur").addEventListener("click",()=>{pickCharId&&openManager(pickCharId)});
+  F("pick-search").addEventListener("input",renderPickerGrid);
+  F("btn-pick-back").addEventListener("click",()=>{F("picker-step2").style.display="none";F("picker-step1").style.display="flex";renderPickerGrid()});
+  F("btn-pick-back2").addEventListener("click",()=>{F("picker-step2").style.display="none";F("picker-step1").style.display="flex";renderPickerGrid()});
+  F("btn-pick-gprev").addEventListener("click",()=>{let ch=mgrFindChar(pickCharId);if(ch&&ch.greetings&&ch.greetings.length>1){pickGreetIdx=(pickGreetIdx-1+ch.greetings.length)%ch.greetings.length;pickGreetEdited=!1;renderPickerGreeting()}});
+  F("btn-pick-gnext").addEventListener("click",()=>{let ch=mgrFindChar(pickCharId);if(ch&&ch.greetings&&ch.greetings.length>1){pickGreetIdx=(pickGreetIdx+1)%ch.greetings.length;pickGreetEdited=!1;renderPickerGreeting()}});
+  F("btn-pick-gclear").addEventListener("click",()=>{pickGreetEdited=!0;F("pick-greet-default-pill").classList.remove("show");F("pick-greeting-text").value="";F("pick-greeting-text").focus()});
+  F("pick-greeting-text").addEventListener("input",()=>{pickGreetEdited=!0;F("pick-greet-default-pill").classList.remove("show")});
+  F("btn-pick-inject").addEventListener("click",handleInjectVolume1);
+  F("btn-copy-fb-close").addEventListener("click",()=>F("copy-fallback-modal").classList.remove("open"));
+  F("btn-copy-fb-select").addEventListener("click",()=>{let el=F("copy-fallback-text");el.focus();el.select();try{document.execCommand("copy");Ke("\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F")}catch{Ke("\u5DF2\u5168\u9009\uFF0C\u8BF7\u6309 Ctrl+C \u590D\u5236")}});
+  F("btn-add-char").addEventListener("click",()=>openManager());
+  F("btn-mgr-close").addEventListener("click",closeManager);
+  F("btn-modal-cancel").addEventListener("click",closeManager);
+  F("btn-mgr-new").addEventListener("click",()=>loadCharIntoEditor(null));
+  F("char-form").addEventListener("submit",handleSaveCharacterCard);
+  F("btn-mgr-delete").addEventListener("click",handleDeleteCharacterCard);
+  F("btn-mgr-import-new").addEventListener("click",()=>{mgrJsonImportMode="new";F("mgr-json-input").click()});
+  F("btn-mgr-import-overwrite").addEventListener("click",()=>{mgrJsonImportMode="overwrite";F("mgr-json-input").click()});
+  F("mgr-json-input").addEventListener("change",o=>{let f=o.target.files&&o.target.files[0];f&&handleJsonImportFile(f);o.target.value=""});
+  F("btn-upload-default").addEventListener("click",()=>{mgrUploadTarget="default_sprite";F("mgr-sprite-input").click()});
+  F("btn-upload-avatar").addEventListener("click",()=>{mgrUploadTarget="avatar";F("mgr-sprite-input").click()});
+  F("mgr-sprite-input").addEventListener("change",o=>{let f=o.target.files&&o.target.files[0];f&&handleMgrSpriteUpload(f);o.target.value=""});
+  F("sel-default-sprite").addEventListener("change",()=>updateMgrSpritePreviews(mgrFindChar(mgrSelectedId)));
+  F("sel-avatar-sprite").addEventListener("change",()=>updateMgrSpritePreviews(mgrFindChar(mgrSelectedId)));
+  F("btn-mgr-open-folder").addEventListener("click",async()=>{
+    let ch=mgrFindChar(mgrSelectedId);
+    if(!ch)return;
+    await at.callServerTool({name:"open_portraits_folder",arguments:{character_id:ch.id}});
+    Ke("\u5DF2\u6253\u5F00\u89D2\u8272\u7ACB\u7ED8\u76EE\u5F55");
+  });
+  ["inp-desc","inp-wb","inp-example"].forEach(id=>F(id).addEventListener("input",updateMgrTokenMeter));
+  F("inp-greeting").addEventListener("input",()=>{
+    let v=F("inp-greeting").value;
+    if(mgrGreetings.length===0){
+      if(v.length>0){mgrGreetings=[v];mgrGreetIdx=0;renderMgrGreetings();F("inp-greeting").value=v}
+    }else{
+      mgrGreetings[mgrGreetIdx]=v;
+    }
+  });
+  F("btn-greet-prev").addEventListener("click",()=>{if(mgrGreetings.length>1){mgrGreetIdx=(mgrGreetIdx-1+mgrGreetings.length)%mgrGreetings.length;renderMgrGreetings()}});
+  F("btn-greet-next").addEventListener("click",()=>{if(mgrGreetings.length>1){mgrGreetIdx=(mgrGreetIdx+1)%mgrGreetings.length;renderMgrGreetings()}});
+  F("btn-greet-add").addEventListener("click",()=>{mgrGreetings.push("");mgrGreetIdx=mgrGreetings.length-1;renderMgrGreetings();F("inp-greeting").focus()});
+  F("btn-greet-set-default").addEventListener("click",()=>{
+    if(mgrGreetIdx<=0||mgrGreetIdx>=mgrGreetings.length)return;
+    let chosen=mgrGreetings.splice(mgrGreetIdx,1)[0];
+    mgrGreetings.unshift(chosen);
+    mgrGreetIdx=0;
+    renderMgrGreetings();
+    Ke("\u5DF2\u8BBE\u4E3A\u9ED8\u8BA4\u5F00\u573A\u767D\uFF08\u8BB0\u5F97\u70B9\u51FB\u4FDD\u5B58\uFF09");
+  });
+  F("btn-greet-del").addEventListener("click",()=>{
+    if(mgrGreetings.length===0)return;
+    mgrGreetings.splice(mgrGreetIdx,1);
+    if(mgrGreetIdx>=mgrGreetings.length)mgrGreetIdx=Math.max(0,mgrGreetings.length-1);
+    renderMgrGreetings();
+  });
+  document.querySelectorAll(".swatch").forEach(o=>{o.addEventListener("click",()=>setSwatchColor(o.dataset.color||"#a78bfa"))});
+  F("btn-mode").addEventListener("click",()=>{let o=Y.prefs.mode==="auto"?"manual":"auto",n={mode:o,enabled:!0};if(o==="manual"&&!Y.prefs.manual_character_id&&Y.characters.length){let i=Y.active_session&&Y.active_session.character_id;n.manual_character_id=i||Y.characters[0].id}un(n)});
+  F("sel-char").addEventListener("change",o=>{un({mode:"manual",enabled:!0,manual_character_id:o.target.value})});
+  F("sel-portrait").addEventListener("change",o=>{let n=nd();n&&handlePortraitSwitch(n,o.target.value)});
+  F("btn-fit").addEventListener("click",()=>{let o=Y.prefs.fit==="cover"?"contain":"cover";un({fit:o})});
+  F("btn-toggle").addEventListener("click",()=>{un({enabled:!Y.prefs.enabled})});
+  let e=()=>F("file-input").click();
+  F("btn-upload").addEventListener("click",e);
+  F("btn-empty-upload").addEventListener("click",e);
+  F("file-input").addEventListener("change",o=>{let n=o.target.files&&o.target.files[0];n&&Wz(n),o.target.value=""});
+  let t=async()=>{let o=nd();await at.callServerTool({name:"open_portraits_folder",arguments:{character_id:o?o.id:""}}),Ke("\u5DF2\u6253\u5F00\u672C\u5730\u7ACB\u7ED8\u76EE\u5F55")};
+  F("btn-folder").addEventListener("click",t);
+  F("btn-empty-folder").addEventListener("click",t);
+  let imgEl=F("portrait-img");
+  imgEl&&imgEl.addEventListener("load",()=>{curTopBlank=detectTopBlankRatio(imgEl,td,curFilename),lastLayoutKey="",scheduleLayout()});
+  window.addEventListener("resize",scheduleLayout);
+  if(typeof ResizeObserver<"u"){let ro=new ResizeObserver(scheduleLayout),st=F("stage-view"),tb=document.querySelector(".toolbar");st&&ro.observe(st),tb&&ro.observe(tb)}
+  let r=document.body;
+  r.addEventListener("dragover",o=>{if(mgrOpen||pickerOpen)return;o.preventDefault(),r.classList.add("dragging")});
+  r.addEventListener("dragleave",o=>{o.target===r&&r.classList.remove("dragging")});
+  r.addEventListener("drop",o=>{if(mgrOpen||pickerOpen)return;o.preventDefault(),r.classList.remove("dragging");let n=o.dataTransfer&&o.dataTransfer.files&&o.dataTransfer.files[0];n&&Wz(n)});
+}
+at.ontoolresult=e=>{if(e&&e.structuredContent){Y=e.structuredContent;mgrOpen||pickerOpen||ka()}};
+at.onhostcontextchanged=e=>{e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),mgrOpen||pickerOpen||Gz()};
+async function LT(){DT(),await at.connect();let caps=at.getHostCapabilities();isGlobalSurface=!!(caps&&!caps.message&&!caps.updateModelContext);let e=at.getHostContext();e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),await Gz(),isGlobalSurface&&!globalAutoOpened&&(globalAutoOpened=!0,openPicker()),jT=setInterval(()=>{document.hidden||mgrOpen||pickerOpen||Gz()},2500)}
+LT()});export default MT();
 /*! Bundled license information:
 
 @modelcontextprotocol/client/dist/src-4TMN2cj3.mjs:

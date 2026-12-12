@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument("--accent", default="", help="Hex accent color (e.g. #a78bfa)")
     parser.add_argument("--folder", default="", help="Subfolder name under portraits/ (defaults to --name)")
     parser.add_argument("--extra-dir", action="append", default=[], help="External portrait directory to mount (repeatable)")
+    parser.add_argument("--default-user", default=None, help="Default player/user name for Volume-1 startup packs")
     parser.add_argument("--data-dir", default=None, help="Optional override for plugin data directory")
     args = parser.parse_args()
 
@@ -45,6 +46,9 @@ def main() -> None:
                 "accent": c["accent"],
                 "folder_path": c["folder_path"],
                 "extra_dirs": c["extra_dirs"],
+                "default_user_name": c.get("default_user_name", ""),
+                "has_card_content": bool(c.get("has_card_content")),
+                "greetings_count": len(c.get("greetings") or []),
                 "portrait_count": len(c["portraits"]),
                 "portraits": [p["filename"] for p in c["portraits"]],
             }
@@ -72,6 +76,7 @@ def main() -> None:
             accent=args.accent,
             folder=args.folder,
             extra_dirs=args.extra_dir,
+            default_user_name=args.default_user,
         )
         print(json.dumps({"ok": True, "data_dir": str(data_dir), "character": created}, ensure_ascii=False, indent=2))
         return

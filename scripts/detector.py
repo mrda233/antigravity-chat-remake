@@ -11,12 +11,22 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import time
+import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-IMAGE_EXTS = {".png", ".jpg", ".jpeg", ".jfif", ".webp", ".gif", ".bmp", ".avif"}
-DETECTOR_VERSION = 2
+_SCRIPT_DIR = Path(__file__).resolve().parent
+if str(_SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT_DIR))
+
+import binding_store  # noqa: E402
+import character_store  # noqa: E402
+import xml_builder  # noqa: E402
+
+IMAGE_EXTS = character_store.IMAGE_EXTS
+DETECTOR_VERSION = 3
 
 # Strong RP opening signals (Vol 1 opening directives & Vol 2+ XML startup packs)
 RP_OPENING_PATTERNS = [
@@ -39,6 +49,10 @@ UTILITY_OPENING_PATTERNS = [
 ]
 
 XML_RP_TAGS = ("<worldbook>", "<character_card>", "<story_memory>", "<recent_dialogue>", "<current_story_status>")
+XML_RP_TAG_PATTERNS = tuple(
+    re.compile(r"<" + name + r"(?:\s+[^>]*)?>", re.I)
+    for name in ("worldbook", "character_card", "story_memory", "recent_dialogue", "current_story_status")
+)
 
 DEFAULT_PREFS = {
     "mode": "auto",          # "auto" | "manual"
@@ -73,7 +87,7 @@ def _read_json(path: Path, default: Any) -> Any:
 
 def _write_json_atomic(path: Path, data: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, path)
 
@@ -90,87 +104,17 @@ def _portraits_root(data_dir: Path) -> Path:
 
 def load_character_library(plugin_root: Path, data_dir: Optional[Path] = None) -> List[Dict[str, Any]]:
     """
-    Load user characters from data_dir/characters.json AND auto-discover any
-    subfolders created inside data_dir/portraits/ (plus optional fallback scan of
-    plugin_root/portraits/).
+    Load user characters from data_dir/characters/*.json (auto-migrating legacy
+    data_dir/characters.json once) AND auto-discover any subfolders created inside
+    data_dir/portraits/ (plus optional fallback scan of plugin_root/portraits/).
     """
     if data_dir is None:
         _, data_dir = get_paths(str(plugin_root))
-
-    cfg_path = _characters_config_path(data_dir)
-    cfg = _read_json(cfg_path, {"version": 1, "characters": []})
-    chars: List[Dict[str, Any]] = []
-    seen_folders = set()
-    portraits_root = _portraits_root(data_dir)
-
-    for item in cfg.get("characters", []):
-        name = (item.get("name") or "").strip()
-        if not name:
-            continue
-        folder_name = (item.get("folder") or name).strip()
-        folder_path = portraits_root / folder_name
-        folder_path.mkdir(parents=True, exist_ok=True)
-        seen_folders.add(folder_name.lower())
-
-        aliases = list(dict.fromkeys([a.strip() for a in (item.get("aliases") or []) if a and a.strip()] + [name]))
-        if item.get("full_name") and item["full_name"] not in aliases:
-            aliases.insert(0, item["full_name"])
-
-        chars.append({
-            "id": item.get("id") or folder_name,
-            "name": name,
-            "full_name": item.get("full_name") or name,
-            "aliases": aliases,
-            "accent": item.get("accent") or "#a78bfa",
-            "subtitle": item.get("subtitle") or "",
-            "folder": folder_name,
-            "folder_path": str(folder_path),
-            "extra_dirs": [str(p) for p in (item.get("extra_dirs") or []) if p],
-        })
-
-    # Auto-discover any extra folders inside data_dir/portraits/
-    for sub in sorted(portraits_root.iterdir()):
-        if sub.is_dir() and not sub.name.startswith(".") and sub.name.lower() not in seen_folders:
-            seen_folders.add(sub.name.lower())
-            chars.append({
-                "id": sub.name,
-                "name": sub.name,
-                "full_name": sub.name,
-                "aliases": [sub.name],
-                "accent": "#a78bfa",
-                "subtitle": "",
-                "folder": sub.name,
-                "folder_path": str(sub),
-                "extra_dirs": [],
-            })
-
-    # Attach portrait file lists (primary: data_dir/portraits/<folder>, extra_dirs, optional plugin_root/portraits/<folder>)
-    legacy_root = plugin_root / "portraits"
-    for ch in chars:
-        files = []
-        search_dirs = [Path(ch["folder_path"])] + [Path(d) for d in ch["extra_dirs"]]
-        legacy_sub = legacy_root / ch["folder"]
-        if legacy_sub.is_dir() and legacy_sub.resolve() != Path(ch["folder_path"]).resolve():
-            search_dirs.append(legacy_sub)
-        seen_files = set()
-        for d in search_dirs:
-            if not d.is_dir():
-                continue
-            for fp in sorted(d.iterdir(), key=lambda p: p.name.lower()):
-                if fp.is_file() and fp.suffix.lower() in IMAGE_EXTS:
-                    key = fp.name.lower()
-                    if key in seen_files:
-                        continue
-                    seen_files.add(key)
-                    files.append({
-                        "filename": fp.name,
-                        "label": fp.stem,
-                        "path": str(fp),
-                        "size": fp.stat().st_size,
-                    })
-        ch["portraits"] = files
-
-    return chars
+    return character_store.list_characters(
+        data_dir=data_dir,
+        plugin_root=plugin_root,
+        include_auto_discovered_folders=True,
+    )
 
 
 def _decode_varint(buf: bytes, offset: int) -> Tuple[int, int]:
@@ -323,7 +267,7 @@ def detect_rp_and_character(turn1_text: str, characters: List[Dict[str, Any]]) -
     head_short = text[:200]
 
     has_rp_opening = any(pat.search(head) for pat in RP_OPENING_PATTERNS)
-    xml_hits = sum(1 for tag in XML_RP_TAGS if tag in text.lower())
+    xml_hits = sum(1 for pat in XML_RP_TAG_PATTERNS if pat.search(text))
     has_xml_pack = xml_hits >= 2
     is_utility = any(pat.search(head) for pat in UTILITY_OPENING_PATTERNS)
 
@@ -384,6 +328,121 @@ def detect_rp_and_character(turn1_text: str, characters: List[Dict[str, Any]]) -
     }
 
 
+def _find_character_in_list(characters: List[Dict[str, Any]], char_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    key = (char_id or "").strip()
+    if not key:
+        return None
+    for ch in characters:
+        if ch.get("id") == key:
+            return ch
+    low = key.lower()
+    for ch in characters:
+        if str(ch.get("id") or "").lower() == low:
+            return ch
+    return None
+
+
+def resolve_override_sprite_filename(
+    data_dir: Path,
+    ch: Optional[Dict[str, Any]],
+    override_sprite: Optional[str],
+) -> Optional[str]:
+    """
+    Validate that an override_sprite reference exists on disk and map it to
+    its matching filename in ch["portraits"]. Returns None if unset or missing,
+    so callers cleanly fall back to the character's default_sprite.
+    """
+    raw = (override_sprite or "").strip()
+    if not raw or not ch:
+        return None
+
+    portraits = ch.get("portraits") or []
+    search_dirs: List[Path] = []
+    if ch.get("folder_path"):
+        search_dirs.append(Path(ch["folder_path"]))
+    for d in ch.get("extra_dirs") or []:
+        if d:
+            p = Path(str(d))
+            search_dirs.append(p if p.is_absolute() else (data_dir / p))
+
+    resolved = character_store.resolve_sprite_path(data_dir, raw, search_dirs=search_dirs)
+    if not resolved or not resolved.is_file():
+        return None
+
+    try:
+        resolved_norm = str(resolved.resolve()).lower()
+    except Exception:
+        resolved_norm = str(resolved).lower()
+
+    # Exact path match first, then ref/filename match
+    for item in portraits:
+        item_path = item.get("path") or ""
+        if item_path:
+            try:
+                if str(Path(item_path).resolve()).lower() == resolved_norm:
+                    return item["filename"]
+            except Exception:
+                if str(item_path).lower() == resolved_norm:
+                    return item["filename"]
+
+    raw_posix = raw.replace("\\", "/")
+    resolved_name_low = resolved.name.lower()
+    for item in portraits:
+        if item.get("ref") == raw_posix or item.get("filename", "").lower() == resolved_name_low:
+            return item["filename"]
+
+    return None
+
+
+def build_binding_view(
+    data_dir: Path,
+    conversation_id: Optional[str],
+    characters: List[Dict[str, Any]],
+) -> Optional[Dict[str, Any]]:
+    """
+    Build the runtime binding summary for a conversation_id using strict 3-tier
+    priority:
+      1. Valid existing override_sprite on this conversation
+      2. Bound character's default_sprite (or first available portrait)
+      3. None (unbound -> caller falls back to legacy auto-detection / standby)
+    """
+    cid = (conversation_id or "").strip().lower()
+    if not cid:
+        return None
+    rec = binding_store.get_binding(data_dir, cid)
+    if not rec:
+        return None
+    ch = _find_character_in_list(characters, rec.get("character_id"))
+    if not ch:
+        return None
+
+    override_ref = rec.get("override_sprite") or None
+    override_filename = resolve_override_sprite_filename(data_dir, ch, override_ref)
+    default_filename = ch.get("default_sprite_filename") or (
+        ch["portraits"][0]["filename"] if ch.get("portraits") else None
+    )
+    if override_filename:
+        effective_filename = override_filename
+        sprite_source = "override"
+    else:
+        effective_filename = default_filename
+        sprite_source = "default"
+
+    return {
+        "conversation_id": cid,
+        "character_id": ch["id"],
+        "character_name": ch["name"],
+        "override_sprite": override_ref,
+        "override_sprite_filename": override_filename,
+        "override_valid": bool(override_filename),
+        "default_sprite_filename": default_filename,
+        "effective_sprite_filename": effective_filename,
+        "sprite_source": sprite_source,
+        "bound_at": rec.get("bound_at", 0),
+        "updated_at": rec.get("updated_at", 0),
+    }
+
+
 def resolve_conversation_session(
     conversation_id: str,
     transcript_path: Optional[str],
@@ -397,23 +456,90 @@ def resolve_conversation_session(
     cache = _read_json(cache_path, {})
     characters = load_character_library(plugin_root, data_dir)
     char_ids = {c["id"] for c in characters}
+    conv_norm = (conversation_id or "").strip().lower()
 
-    cached = cache.get(conversation_id)
+    # Priority 1 & 2: Already bound in conversation_bindings.json
+    binding_view = build_binding_view(data_dir, conv_norm, characters)
+    if binding_view is not None:
+        session = {
+            "conversation_id": conv_norm,
+            "is_rp": True,
+            "bound": True,
+            "character_id": binding_view["character_id"],
+            "character_name": binding_view["character_name"],
+            "override_sprite": binding_view["override_sprite"],
+            "override_sprite_filename": binding_view["override_sprite_filename"],
+            "sprite_source": binding_view["sprite_source"],
+            "reason": "conversation_binding",
+            "updated_at": int(time.time()),
+        }
+        if write_active:
+            _write_json_atomic(active_path, session)
+        return session
+
+    cached = cache.get(conv_norm) or cache.get(conversation_id)
     need_detect = (
         not isinstance(cached, dict)
         or cached.get("detector_version") != DETECTOR_VERSION
         or (cached.get("is_rp") and cached.get("character_id") not in char_ids)
     )
 
+    result: Dict[str, Any]
     if need_detect:
         turn1 = extract_turn1_user_text(
             transcript_path=transcript_path,
-            conversation_id=conversation_id,
+            conversation_id=conv_norm or conversation_id,
             fallback_last_input=last_user_input,
         )
+        # Auto-bind when Turn 1 carries an embedded character_id attribute
+        embedded_char_id = xml_builder.extract_character_id(turn1) if turn1 else None
+        matched_embedded = _find_character_in_list(characters, embedded_char_id) if embedded_char_id else None
+
+        if matched_embedded is not None and conv_norm:
+            binding_store.bind_conversation(
+                data_dir=data_dir,
+                conversation_id=conv_norm,
+                character_id=matched_embedded["id"],
+                preserve_override=True,
+            )
+            binding_view = build_binding_view(data_dir, conv_norm, characters)
+            result = {
+                "is_rp": True,
+                "bound": True,
+                "character_id": matched_embedded["id"],
+                "character_name": matched_embedded["name"],
+                "reason": "xml_character_id_bound",
+            }
+            cache[conv_norm] = {
+                **result,
+                "detector_version": DETECTOR_VERSION,
+                "cached_at": int(time.time()),
+            }
+            if len(cache) > 300:
+                oldest = sorted(cache.items(), key=lambda kv: kv[1].get("cached_at", 0))[:-250]
+                for k, _ in oldest:
+                    cache.pop(k, None)
+            _write_json_atomic(cache_path, cache)
+            session = {
+                "conversation_id": conv_norm,
+                "is_rp": True,
+                "bound": True,
+                "character_id": matched_embedded["id"],
+                "character_name": matched_embedded["name"],
+                "override_sprite": binding_view["override_sprite"] if binding_view else None,
+                "override_sprite_filename": binding_view["override_sprite_filename"] if binding_view else None,
+                "sprite_source": binding_view["sprite_source"] if binding_view else "default",
+                "reason": "xml_character_id_bound",
+                "updated_at": int(time.time()),
+            }
+            if write_active:
+                _write_json_atomic(active_path, session)
+            return session
+
+        # Priority 3: Legacy automatic heuristic fallback
         result = detect_rp_and_character(turn1, characters)
-        if result.get("reason") != "empty_turn1":
-            cache[conversation_id] = {
+        if result.get("reason") != "empty_turn1" and conv_norm:
+            cache[conv_norm] = {
                 **result,
                 "detector_version": DETECTOR_VERSION,
                 "cached_at": int(time.time()),
@@ -427,10 +553,14 @@ def resolve_conversation_session(
         result = cached
 
     session = {
-        "conversation_id": conversation_id,
+        "conversation_id": conv_norm or conversation_id,
         "is_rp": bool(result.get("is_rp")),
+        "bound": False,
         "character_id": result.get("character_id"),
         "character_name": result.get("character_name"),
+        "override_sprite": None,
+        "override_sprite_filename": None,
+        "sprite_source": "auto_fallback" if result.get("is_rp") else "none",
         "reason": result.get("reason", ""),
         "updated_at": int(time.time()),
     }
@@ -550,96 +680,27 @@ def upsert_character(
     accent: str = "",
     folder: str = "",
     extra_dirs: Optional[List[str]] = None,
+    default_user_name: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Create or update a character entry in data_dir/characters.json and ensure
-    its data_dir/portraits/<folder>/ directory exists.
+    Create or update a character entry in data_dir/characters/<id>.json (Chara Card V2)
+    and ensure its data_dir/portraits/<folder>/ directory exists.
     """
-    clean_name = (name or "").strip()
-    if not clean_name:
-        raise ValueError("角色名不能为空")
-
-    cfg_path = _characters_config_path(data_dir)
-    cfg = _read_json(cfg_path, {"version": 1, "characters": []})
-    items: List[Dict[str, Any]] = list(cfg.get("characters") or [])
-
-    target = None
-    for item in items:
-        if (
-            (item.get("name") or "").strip().lower() == clean_name.lower()
-            or (item.get("id") or "").strip().lower() == clean_name.lower()
-            or (item.get("full_name") or "").strip().lower() == clean_name.lower()
-        ):
-            target = item
-            break
-
-    clean_full = (full_name or "").strip()
-    clean_aliases = [a.strip() for a in (aliases or []) if a and a.strip()]
-    clean_extra = [str(Path(d.strip())) for d in (extra_dirs or []) if d and d.strip()]
-    safe_folder = re.sub(r'[\\/:*?"<>|\r\n\t]+', "_", (folder or clean_name)).strip() or clean_name
-
-    if target is None:
-        existing_ids = {str(x.get("id") or "").lower() for x in items}
-        merged_aliases = list(dict.fromkeys(([clean_full] if clean_full else []) + [clean_name] + clean_aliases))
-        target = {
-            "id": _slugify_char_id(clean_name, existing_ids),
-            "name": clean_name,
-            "full_name": clean_full or clean_name,
-            "aliases": merged_aliases,
-            "accent": (accent or "").strip() or "#a78bfa",
-            "subtitle": (subtitle or "").strip(),
-            "folder": safe_folder,
-            "extra_dirs": clean_extra,
-        }
-        items.append(target)
-    else:
-        if clean_full:
-            target["full_name"] = clean_full
-        if subtitle:
-            target["subtitle"] = subtitle.strip()
-        if accent:
-            target["accent"] = accent.strip()
-        if folder:
-            target["folder"] = safe_folder
-        if clean_aliases or clean_full:
-            merged = list(dict.fromkeys(
-                (target.get("aliases") or [])
-                + ([clean_full] if clean_full else [])
-                + [clean_name]
-                + clean_aliases
-            ))
-            target["aliases"] = merged
-        if clean_extra:
-            merged_dirs = list(dict.fromkeys((target.get("extra_dirs") or []) + clean_extra))
-            target["extra_dirs"] = merged_dirs
-
-    portraits_dir = _portraits_root(data_dir) / target["folder"]
-    portraits_dir.mkdir(parents=True, exist_ok=True)
-
-    cfg["version"] = cfg.get("version") or 1
-    cfg["characters"] = items
-    _write_json_atomic(cfg_path, cfg)
-    return {**target, "folder_path": str(portraits_dir)}
+    return character_store.upsert_character_from_fields(
+        data_dir=data_dir,
+        name=name,
+        full_name=full_name,
+        aliases=aliases,
+        subtitle=subtitle,
+        accent=accent,
+        default_user_name=default_user_name,
+        folder=folder,
+        extra_dirs=extra_dirs,
+        merge_aliases=True,
+        merge_extra_dirs=True,
+    )
 
 
 def remove_character(data_dir: Path, name_or_id: str) -> bool:
-    """Remove a character entry from data_dir/characters.json (never deletes image files)."""
-    key = (name_or_id or "").strip().lower()
-    if not key:
-        return False
-    cfg_path = _characters_config_path(data_dir)
-    cfg = _read_json(cfg_path, {"version": 1, "characters": []})
-    items = list(cfg.get("characters") or [])
-    new_items = [
-        item for item in items
-        if key not in {
-            str(item.get("id") or "").strip().lower(),
-            str(item.get("name") or "").strip().lower(),
-            str(item.get("full_name") or "").strip().lower(),
-        }
-    ]
-    if len(new_items) == len(items):
-        return False
-    cfg["characters"] = new_items
-    _write_json_atomic(cfg_path, cfg)
-    return True
+    """Remove a character V2 JSON from data_dir/characters/ (never deletes image files)."""
+    return character_store.delete_character(data_dir, name_or_id)

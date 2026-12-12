@@ -31,6 +31,7 @@ from adapters import (  # noqa: E402
     load_external_corpus,
     classify_asset_file,
     extract_xml_blocks,
+    extract_character_id_attr,
     has_startup_pack_xml,
     strip_embedded_guardrails,
     is_chaotic_inline_turn1,
@@ -41,6 +42,10 @@ from analyzer import (  # noqa: E402
     build_compact_brief,
     select_recent_dialogue,
 )
+import binding_store  # noqa: E402
+import character_store  # noqa: E402
+import detector  # noqa: E402
+import xml_builder  # noqa: E402
 
 
 def configure_console_encoding():
@@ -84,10 +89,10 @@ def _resolve_native_id(conv_id=None, title_query=None):
     return matches[0]['id']
 
 
-def _resolve_turn1_assets(conv_data, args):
+def _resolve_turn1_assets(conv_data, args, data_dir=None):
     """
-    Resolve worldbook, character_card, user_persona, and prev_pack XML using Turn 1 ONLY.
-    Priority: explicit CLI args > prev_pack XML > Turn-1 @ files > chaotic inline Turn 1.
+    Resolve worldbook, character_card, user_persona, bound character_id, and prev_pack XML using Turn 1 ONLY.
+    Priority: explicit CLI args > bound V2 card / prev_pack XML > Turn-1 @ files > chaotic inline Turn 1.
     Example dialogue files are explicitly ignored.
     """
     assets = {
@@ -99,6 +104,8 @@ def _resolve_turn1_assets(conv_data, args):
         'unclassified_files': [],
         'inherited_xml': {},
         'chaotic_turn1_text': '',
+        'character_id': None,
+        'bound_card_has_content': False,
     }
 
     # 1. Inspect Turn-1 @-referenced files (only Turn 1!)
@@ -125,15 +132,19 @@ def _resolve_turn1_assets(conv_data, args):
     # 2. Check for previous XML startup pack (explicit --prev-pack > Turn-1 @ file > Turn-1 inline XML)
     first_user_text = next((t['content'] for t in conv_data['turns'] if t['role'] == 'user'), '')
     prev_xml = {}
+    prev_pack_raw = ''
 
     if args.prev_pack:
         p_abs = os.path.abspath(args.prev_pack)
         assets['prev_pack_file'] = p_abs
-        prev_xml = extract_xml_blocks(read_text_auto(p_abs))
+        prev_pack_raw = read_text_auto(p_abs)
+        prev_xml = extract_xml_blocks(prev_pack_raw)
     elif t1_prev_pack:
         assets['prev_pack_file'] = t1_prev_pack
-        prev_xml = extract_xml_blocks(read_text_auto(t1_prev_pack))
+        prev_pack_raw = read_text_auto(t1_prev_pack)
+        prev_xml = extract_xml_blocks(prev_pack_raw)
     elif has_startup_pack_xml(first_user_text):
+        prev_pack_raw = first_user_text
         prev_xml = extract_xml_blocks(first_user_text)
 
     if prev_xml:
@@ -141,6 +152,22 @@ def _resolve_turn1_assets(conv_data, args):
         for k, v in prev_xml.items():
             cleaned_prev[k] = strip_embedded_guardrails(k, v)
         assets['inherited_xml'] = cleaned_prev
+
+    # 2.5 Resolve character_id (CLI override > conversation_bindings.json > XML character_id attr)
+    resolved_char_id = (getattr(args, 'character_id', None) or '').strip() or None
+    if not resolved_char_id and data_dir is not None and conv_data.get('mode') == 'native':
+        binding = binding_store.get_binding(data_dir, conv_data.get('source_id'))
+        if binding and binding.get('character_id'):
+            resolved_char_id = str(binding['character_id']).strip()
+    if not resolved_char_id:
+        resolved_char_id = extract_character_id_attr(prev_pack_raw) or extract_character_id_attr(first_user_text)
+
+    assets['character_id'] = resolved_char_id
+    if resolved_char_id and data_dir is not None:
+        bound_card = character_store.load_card(data_dir, resolved_char_id)
+        if bound_card:
+            extracted = xml_builder.extract_static_bodies_from_card(bound_card)
+            assets['bound_card_has_content'] = bool(extracted.get('character_card_body'))
 
     # 3. Apply explicit CLI overrides (highest priority)
     explicit_wbs = [os.path.abspath(p) for p in (args.worldbook or []) if p]
@@ -159,8 +186,12 @@ def _resolve_turn1_assets(conv_data, args):
     elif t1_user_persona:
         assets['user_persona_file'] = t1_user_persona
 
-    # 4. Detect chaotic inline Turn 1 ONLY if we don't already have a clean card file or XML card
-    has_clean_card = bool(assets['card_file'] or assets['inherited_xml'].get('character_card'))
+    # 4. Detect chaotic inline Turn 1 ONLY if we don't already have a clean card file, XML card, or bound V2 card
+    has_clean_card = bool(
+        assets['card_file']
+        or assets['inherited_xml'].get('character_card')
+        or assets['bound_card_has_content']
+    )
     if not has_clean_card and is_chaotic_inline_turn1(first_user_text):
         assets['chaotic_turn1_text'] = first_user_text
 
@@ -190,7 +221,8 @@ def cmd_prepare(args):
     char_name = conv_data['char_name']
     rolling = args.rolling
 
-    assets = _resolve_turn1_assets(conv_data, args)
+    _, data_dir = detector.get_paths(data_dir=getattr(args, 'data_dir', None))
+    assets = _resolve_turn1_assets(conv_data, args, data_dir=data_dir)
     stats = analyze_style(turns, user_name=user_name, char_name=char_name)
     style_rules = generate_style_rules_text(stats, char_name=char_name, user_name=user_name)
     recent_dialogue = select_recent_dialogue(
@@ -250,6 +282,8 @@ def cmd_prepare(args):
             'has_inherited_xml': bool(assets['inherited_xml']),
             'inherited_xml_keys': sorted(assets['inherited_xml'].keys()),
             'needs_chaotic_turn1_strip': bool(assets['chaotic_turn1_text']),
+            'character_id': assets.get('character_id'),
+            'bound_card_has_content': bool(assets.get('bound_card_has_content')),
         },
         'inherited_xml': assets['inherited_xml'],
         'files': {
@@ -272,8 +306,10 @@ def cmd_prepare(args):
         f"paras={stats['para_median']}, dial={int(stats['dialogue_ratio']*100)}%, "
         f"POV={stats['pov']}, fmt={stats['narration_format']}"
     )
-    print(f"Worldbooks  : {assets['worldbook_files'] or ('<inherited from prev XML>' if assets['inherited_xml'].get('worldbook') else 'None')}")
-    print(f"Char Card   : {assets['card_file'] or ('<inherited from prev XML>' if assets['inherited_xml'].get('character_card') else ('<needs chaotic Turn-1 strip>' if assets['chaotic_turn1_text'] else 'None'))}")
+    print(f"Worldbooks  : {assets['worldbook_files'] or ('<bound V2 card>' if assets.get('character_id') else ('<inherited from prev XML>' if assets['inherited_xml'].get('worldbook') else 'None'))}")
+    print(f"Char Card   : {assets['card_file'] or ('<bound V2 card: ' + assets['character_id'] + '>' if assets.get('bound_card_has_content') else ('<inherited from prev XML>' if assets['inherited_xml'].get('character_card') else ('<needs chaotic Turn-1 strip>' if assets['chaotic_turn1_text'] else 'None')))}")
+    if assets.get('character_id'):
+        print(f"Character ID: {assets['character_id']}")
     print(f"User Persona: {assets['user_persona_file'] or ('<inherited from prev XML>' if assets['inherited_xml'].get('user_persona') else 'None')}")
     if assets['ignored_files']:
         print(f"Ignored     : {[x['path'] for x in assets['ignored_files']]}")
@@ -317,69 +353,69 @@ def cmd_assemble(args):
     user_name = manifest['user_name']
     char_name = manifest['char_name']
     inherited = manifest.get('inherited_xml') or {}
+    _, data_dir = detector.get_paths(data_dir=getattr(args, 'data_dir', None))
 
-    # Worldbook resolution (CLI override > manifest files > inherited XML)
-    wb_files = [os.path.abspath(p) for p in (args.worldbook or []) if p] or manifest['assets'].get('worldbook_files') or []
-    if wb_files:
-        wb_body = "\n\n".join(read_text_auto(p).strip() for p in wb_files if read_text_auto(p).strip())
+    character_id = (
+        (getattr(args, 'character_id', None) or '').strip()
+        or (manifest.get('assets') or {}).get('character_id')
+        or None
+    )
+    bound_static = {}
+    if character_id:
+        bound_card = character_store.load_card(data_dir, character_id)
+        if bound_card:
+            bound_static = xml_builder.extract_static_bodies_from_card(bound_card)
+
+    # Worldbook resolution (CLI override > manifest files > bound V2 card > inherited XML)
+    explicit_wbs = [os.path.abspath(p) for p in (args.worldbook or []) if p]
+    manifest_wbs = manifest['assets'].get('worldbook_files') or []
+    if explicit_wbs:
+        wb_body = "\n\n".join(read_text_auto(p).strip() for p in explicit_wbs if read_text_auto(p).strip())
+    elif manifest_wbs:
+        wb_body = "\n\n".join(read_text_auto(p).strip() for p in manifest_wbs if read_text_auto(p).strip())
+    elif bound_static.get('worldbook_body'):
+        wb_body = bound_static['worldbook_body']
     else:
         wb_body = inherited.get('worldbook', '')
 
     wb_note = (summary.get('worldbook_note') or '').strip()
-    wb_headers = [
-        "# 世界观、性格深层机制与背景设定集",
-        "【模块使用规则】：",
-        "1. 防文风污染：以下内容仅为客观背景与设定底座，严禁模仿本模块客观干瘪的说明书文风！",
-    ]
-    if wb_note:
-        wb_headers.append(f"2. 当前记忆/状态联动：{wb_note}")
-    worldbook_section = _build_section('worldbook', wb_headers, wb_body)
 
     # User persona resolution
     up_file = os.path.abspath(args.user_persona) if args.user_persona else manifest['assets'].get('user_persona_file')
     up_body = read_text_auto(up_file).strip() if up_file else inherited.get('user_persona', '')
-    up_headers = [
-        f"# 用户角色设定：{user_name}",
-        f"【使用边界：仅供理解{user_name}的外貌、能力与性格底色。严禁替{user_name}生成台词、心理描写或决定下一步行动；严禁开启全知读心视角！】",
-    ]
-    user_persona_section = _build_section('user_persona', up_headers, up_body)
 
-    # Character card resolution (CLI override > manifest card file > inherited XML > LLM cleaned_character_card)
+    # Character card resolution (CLI override > manifest card file > bound V2 card > inherited XML > LLM cleaned_character_card)
     card_file = os.path.abspath(args.card) if args.card else manifest['assets'].get('card_file')
     if card_file:
         card_body = read_text_auto(card_file).strip()
+    elif bound_static.get('character_card_body'):
+        card_body = bound_static['character_card_body']
     elif inherited.get('character_card'):
         card_body = inherited['character_card'].strip()
     else:
         card_body = (summary.get('cleaned_character_card') or '').strip()
-    card_headers = [
-        f"# 扮演角色完整设定：{char_name}",
-        f"【用户角色（{user_name}）交互边界：严禁替{user_name}生成台词、心理描写或决定下一步行动；严禁开启全知读心视角！】",
-    ]
-    character_card_section = _build_section('character_card', card_headers, card_body)
 
     # Dynamic sections from LLM summary JSON
     status_body = (summary.get('current_story_status') or '').strip()
-    current_story_status_section = _build_section('current_story_status', [], status_body)
-
     memory_body = (summary.get('story_memory') or '').strip()
-    story_memory_section = _build_section('story_memory', [], memory_body)
 
     # Style rules & verbatim recent dialogue
     style_rules = (summary.get('style_rules_override') or '').strip() or read_text_auto(manifest['files']['style_rules']).strip()
     recent_dialogue = read_text_auto(manifest['files']['recent_dialogue']).strip()
 
-    tmpl = read_text_auto(TEMPLATE_PATH)
-    final_text = tmpl.format(
+    final_text = xml_builder.build_volume2_pack(
         char_name=char_name,
         user_name=user_name,
-        worldbook_section=worldbook_section,
-        user_persona_section=user_persona_section,
-        character_card_section=character_card_section,
-        current_story_status_section=current_story_status_section,
-        story_memory_section=story_memory_section,
+        worldbook_body=wb_body,
+        worldbook_note=wb_note,
+        user_persona_body=up_body,
+        character_card_body=card_body,
+        current_story_status=status_body,
+        story_memory=memory_body,
         style_rules=style_rules,
         recent_dialogue=recent_dialogue,
+        character_id=character_id,
+        template_path=TEMPLATE_PATH,
     )
 
     out_dir = os.path.abspath(args.out) if args.out else DEFAULT_OUT_DIR
@@ -398,6 +434,8 @@ def cmd_assemble(args):
     print("=== ASSEMBLE COMPLETE ===")
     print(f"Output File : {out_path}")
     print(f"Total Chars : {len(final_text)} chars (~{est_tokens} tokens)")
+    if character_id:
+        print(f"Character ID: {character_id}")
     return 0
 
 
@@ -421,6 +459,8 @@ def build_parser():
     parser.add_argument('--card', type=str, help='Explicit character card .txt/.md path.')
     parser.add_argument('--user-persona', type=str, help='Explicit user persona .txt/.md path.')
     parser.add_argument('--prev-pack', type=str, help='Explicit previous startup pack .txt for rolling memory.')
+    parser.add_argument('--character-id', type=str, help='Optional Chara Card V2 character_id in PLUGIN_DATA.')
+    parser.add_argument('--data-dir', type=str, help='Optional override for plugin data directory.')
 
     # Options
     parser.add_argument('--user', type=str, help='Manual user/protagonist name override.')

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="rpGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect x="20" y="14" width="88" height="100" rx="16" fill="url(#rpGrad)"/>
+  <rect x="27" y="21" width="74" height="86" rx="10" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2.5"/>
+  <circle cx="64" cy="52" r="15" fill="#ffffff"/>
+  <path d="M40 94 C40 77, 50 71, 64 71 C78 71, 88 77, 88 94 Z" fill="#ffffff"/>
+  <path d="M96 24 L99 31 L106 34 L99 37 L96 44 L93 37 L86 34 L93 31 Z" fill="#fef08a"/>
+</svg>

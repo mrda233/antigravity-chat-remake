@@ -8,20 +8,25 @@ isolation, isolated PLUGIN_DATA storage, and zero model token overhead.
 
 import argparse
 import base64
+import ctypes
 import json
 import mimetypes
 import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
+import binding_store  # noqa: E402
+import character_store  # noqa: E402
 import detector  # noqa: E402
+import xml_builder  # noqa: E402
 
 APP_URI = "ui://roleplay-helper/portrait.html"
 SERVER_INFO = {"name": "antigravity-roleplay-helper", "version": "1.0.0"}
@@ -41,6 +46,94 @@ def _error(req_id: Any, code: int, message: str) -> None:
     _send({"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}})
 
 
+def _copy_text_to_clipboard(text: str) -> Tuple[bool, str]:
+    """
+    Write UTF-8 text to the OS clipboard reliably without flashing console windows.
+    - Windows: native Win32 CF_UNICODETEXT via ctypes (handles full Unicode & long text).
+    - macOS: pbcopy; Linux: wl-copy / xclip / xsel.
+    """
+    if os.name == "nt":
+        try:
+            from ctypes import wintypes
+
+            CF_UNICODETEXT = 13
+            GMEM_MOVEABLE = 0x0002
+
+            user32 = ctypes.windll.user32
+            kernel32 = ctypes.windll.kernel32
+
+            user32.OpenClipboard.argtypes = [wintypes.HWND]
+            user32.OpenClipboard.restype = wintypes.BOOL
+            user32.EmptyClipboard.argtypes = []
+            user32.EmptyClipboard.restype = wintypes.BOOL
+            user32.SetClipboardData.argtypes = [wintypes.UINT, wintypes.HANDLE]
+            user32.SetClipboardData.restype = wintypes.HANDLE
+            user32.CloseClipboard.argtypes = []
+            user32.CloseClipboard.restype = wintypes.BOOL
+
+            kernel32.GlobalAlloc.argtypes = [wintypes.UINT, ctypes.c_size_t]
+            kernel32.GlobalAlloc.restype = wintypes.HGLOBAL
+            kernel32.GlobalLock.argtypes = [wintypes.HGLOBAL]
+            kernel32.GlobalLock.restype = ctypes.c_void_p
+            kernel32.GlobalUnlock.argtypes = [wintypes.HGLOBAL]
+            kernel32.GlobalUnlock.restype = wintypes.BOOL
+            kernel32.GlobalFree.argtypes = [wintypes.HGLOBAL]
+            kernel32.GlobalFree.restype = wintypes.HGLOBAL
+
+            # Normalize to CRLF for Windows clipboard friendliness
+            norm = (text or "").replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n")
+            utf16_bytes = norm.encode("utf-16-le") + b"\x00\x00"
+
+            opened = False
+            for _ in range(5):
+                if user32.OpenClipboard(None):
+                    opened = True
+                    break
+                time.sleep(0.025)
+            if not opened:
+                raise OSError("OpenClipboard busy")
+
+            h_mem = None
+            try:
+                user32.EmptyClipboard()
+                h_mem = kernel32.GlobalAlloc(GMEM_MOVEABLE, len(utf16_bytes))
+                if not h_mem:
+                    raise MemoryError("GlobalAlloc failed")
+                ptr = kernel32.GlobalLock(h_mem)
+                if not ptr:
+                    kernel32.GlobalFree(h_mem)
+                    h_mem = None
+                    raise MemoryError("GlobalLock failed")
+                try:
+                    ctypes.memmove(ptr, utf16_bytes, len(utf16_bytes))
+                finally:
+                    kernel32.GlobalUnlock(h_mem)
+                if not user32.SetClipboardData(CF_UNICODETEXT, h_mem):
+                    kernel32.GlobalFree(h_mem)
+                    h_mem = None
+                    raise OSError("SetClipboardData failed")
+                # Ownership transfers to OS after SetClipboardData succeeds
+                h_mem = None
+                return True, "win32"
+            finally:
+                user32.CloseClipboard()
+                if h_mem:
+                    kernel32.GlobalFree(h_mem)
+        except Exception as e:
+            return False, f"win32_error: {e}"
+
+    # macOS / Linux fallback
+    cmds = [["pbcopy"]] if sys.platform == "darwin" else [["wl-copy"], ["xclip", "-selection", "clipboard"], ["xsel", "--clipboard", "--input"]]
+    for cmd in cmds:
+        try:
+            proc = subprocess.run(cmd, input=(text or "").encode("utf-8"), check=True, timeout=3)
+            if proc.returncode == 0:
+                return True, cmd[0]
+        except Exception:
+            continue
+    return False, "no_clipboard_cmd"
+
+
 class PortraitServer:
     def __init__(self, plugin_root: Path, data_dir: Path) -> None:
         self.plugin_root = plugin_root
@@ -49,11 +142,42 @@ class PortraitServer:
 
     def _build_state(self, session_override: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         characters = detector.load_character_library(self.plugin_root, self.data_dir)
-        active = session_override if session_override is not None else detector.load_active_session(self.data_dir)
-        conv_id = (active.get("conversation_id") or "").strip() or None
+        if session_override is not None:
+            active = dict(session_override)
+        else:
+            loaded = detector.load_active_session(self.data_dir)
+            loaded_cid = (loaded.get("conversation_id") or "").strip().lower()
+            if loaded_cid:
+                active = detector.resolve_conversation_session(
+                    conversation_id=loaded_cid,
+                    transcript_path=None,
+                    last_user_input=None,
+                    plugin_root=self.plugin_root,
+                    data_dir=self.data_dir,
+                    write_active=False,
+                )
+            else:
+                active = dict(loaded)
+
+        conv_id = (active.get("conversation_id") or "").strip().lower() or None
+        binding_view = detector.build_binding_view(self.data_dir, conv_id, characters) if conv_id else None
+        if binding_view is not None:
+            active["is_rp"] = True
+            active["bound"] = True
+            active["character_id"] = binding_view["character_id"]
+            active["character_name"] = binding_view["character_name"]
+            active["override_sprite"] = binding_view["override_sprite"]
+            active["override_sprite_filename"] = binding_view["override_sprite_filename"]
+            active["sprite_source"] = binding_view["sprite_source"]
+        else:
+            active.setdefault("bound", False)
+            active.setdefault("override_sprite", None)
+            active.setdefault("override_sprite_filename", None)
+
         prefs = detector.load_prefs(self.data_dir, conversation_id=conv_id)
         return {
             "active_session": active,
+            "binding": binding_view,
             "characters": characters,
             "prefs": prefs,
             "portraits_root": str(self.data_dir / "portraits"),
@@ -137,8 +261,14 @@ class PortraitServer:
             }
 
         target = None
+        norm_fn = Path(filename).name.lower() if filename else ""
         for item in ch["portraits"]:
-            if not filename or item["filename"] == filename:
+            if (
+                not filename
+                or item["filename"] == filename
+                or item.get("ref") == filename
+                or item["filename"].lower() == norm_fn
+            ):
                 target = item
                 break
 
@@ -218,18 +348,44 @@ class PortraitServer:
         dest_dir.mkdir(parents=True, exist_ok=True)
         dest_path = dest_dir / safe_name
         dest_path.write_bytes(raw)
+        saved_ref = character_store.to_portable_sprite_ref(self.data_dir, str(dest_path))
 
-        detector.save_prefs(
-            self.data_dir,
-            {"selected_portrait": {ch["id"]: safe_name}},
-            conversation_id=conv_id,
-        )
+        set_as = str(args.get("set_as") or "").strip().lower()
+        if set_as in ("default_sprite", "avatar", "both"):
+            update_kwargs: Dict[str, Any] = {"char_id": ch["id"], "name": ch["name"]}
+            if set_as in ("default_sprite", "both"):
+                update_kwargs["default_sprite"] = saved_ref
+            if set_as in ("avatar", "both"):
+                update_kwargs["avatar"] = saved_ref
+            character_store.upsert_character_from_fields(data_dir=self.data_dir, **update_kwargs)
+
+        if not args.get("skip_select_pref"):
+            existing_binding = binding_store.get_binding(self.data_dir, conv_id) if conv_id else None
+            if existing_binding and existing_binding.get("character_id") == ch["id"]:
+                # Bound conversation: persist as per-conversation override_sprite without touching V2 default_sprite
+                binding_store.set_override_sprite(self.data_dir, conv_id, saved_ref)
+            else:
+                detector.save_prefs(
+                    self.data_dir,
+                    {"selected_portrait": {ch["id"]: safe_name}},
+                    conversation_id=conv_id,
+                )
         tab_session = self._resolve_session_from_context(meta=meta) if conv_id else None
+        if tab_session is None and conv_id:
+            tab_session = detector.resolve_conversation_session(
+                conversation_id=conv_id,
+                transcript_path=None,
+                last_user_input=None,
+                plugin_root=self.plugin_root,
+                data_dir=self.data_dir,
+                write_active=False,
+            )
         state = self._build_state(session_override=tab_session)
         return {
             "content": [{"type": "text", "text": f"已导入立绘：{safe_name}"}],
             "structuredContent": {
                 "saved_filename": safe_name,
+                "saved_ref": saved_ref,
                 "saved_path": str(dest_path),
                 "state": state,
             },
@@ -241,6 +397,92 @@ class PortraitServer:
         return {
             "content": [{"type": "text", "text": "prefs_saved"}],
             "structuredContent": {"prefs": prefs},
+        }
+
+    def tool_set_conversation_sprite(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
+        """
+        Persist manual sprite switch for the active conversation.
+        - Bound conversation: writes override_sprite to conversation_bindings.json ONLY
+          (NEVER modifies character V2 JSON default_sprite or global prefs).
+        - Unbound conversation (legacy auto/manual fallback): saves to conversation prefs.
+        """
+        payload = args or {}
+        conv_id = (
+            self._extract_conv_id(meta)
+            or self._extract_conv_id(payload.get("conversation_id"))
+            or self._extract_conv_id(payload.get("hostContext"))
+        )
+        if not conv_id:
+            active_fallback = detector.load_active_session(self.data_dir)
+            conv_id = (active_fallback.get("conversation_id") or "").strip().lower() or None
+
+        char_id = str(payload.get("character_id") or "").strip()
+        filename = str(payload.get("filename") or "").strip()
+        reset_default = bool(payload.get("reset_default"))
+
+        ch = self._find_character(char_id)
+        if not ch:
+            return {
+                "isError": True,
+                "content": [{"type": "text", "text": f"未找到角色：{char_id}"}],
+            }
+
+        target_ref: Optional[str] = None
+        target_filename: Optional[str] = None
+        if not reset_default and filename:
+            norm_fn = Path(filename).name.lower()
+            for item in ch.get("portraits") or []:
+                if (
+                    item["filename"] == filename
+                    or item.get("ref") == filename
+                    or item["filename"].lower() == norm_fn
+                ):
+                    target_ref = item.get("ref") or item["filename"]
+                    target_filename = item["filename"]
+                    break
+            if not target_filename:
+                return {
+                    "isError": True,
+                    "content": [{"type": "text", "text": f"未找到立绘文件：{filename}"}],
+                }
+
+        persisted_to = "prefs"
+        existing_binding = binding_store.get_binding(self.data_dir, conv_id) if conv_id else None
+        if existing_binding and existing_binding.get("character_id") == ch["id"]:
+            binding_store.set_override_sprite(self.data_dir, conv_id, target_ref)
+            persisted_to = "conversation_binding"
+        elif target_filename:
+            detector.save_prefs(
+                self.data_dir,
+                {"selected_portrait": {ch["id"]: target_filename}},
+                conversation_id=conv_id,
+            )
+
+        tab_session = None
+        if conv_id:
+            tab_session = detector.resolve_conversation_session(
+                conversation_id=conv_id,
+                transcript_path=None,
+                last_user_input=None,
+                plugin_root=self.plugin_root,
+                data_dir=self.data_dir,
+                write_active=False,
+            )
+        state = self._build_state(session_override=tab_session)
+        return {
+            "content": [
+                {
+                    "type": "text",
+                    "text": "已恢复默认立绘" if target_ref is None else f"已切换当前对话立绘：{target_filename}",
+                }
+            ],
+            "structuredContent": {
+                "persisted_to": persisted_to,
+                "override_sprite": target_ref,
+                "filename": target_filename,
+                "binding": state.get("binding"),
+                "state": state,
+            },
         }
 
     def tool_add_character(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
@@ -278,6 +520,203 @@ class PortraitServer:
             "structuredContent": {
                 "character": created,
                 "state": state,
+            },
+        }
+
+    def tool_save_character_card(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
+        payload = args or {}
+        name = str(payload.get("name") or "").strip()
+        if not name:
+            return {
+                "isError": True,
+                "content": [{"type": "text", "text": "请输入角色简称"}],
+            }
+
+        raw_aliases = payload.get("aliases")
+        if isinstance(raw_aliases, str):
+            aliases = [x.strip() for x in raw_aliases.replace("，", ",").split(",") if x.strip()]
+        elif isinstance(raw_aliases, list):
+            aliases = [str(x).strip() for x in raw_aliases if str(x).strip()]
+        else:
+            aliases = None
+
+        raw_extra = payload.get("extra_dirs")
+        if isinstance(raw_extra, str):
+            extra_dirs = [
+                x.strip()
+                for x in re.split(r"[\r\n,，]+", raw_extra)
+                if x.strip()
+            ]
+        elif isinstance(raw_extra, list):
+            extra_dirs = [str(x).strip() for x in raw_extra if str(x).strip()]
+        else:
+            extra_dirs = None
+
+        greetings = payload.get("greetings")
+        if not isinstance(greetings, list):
+            greetings = None
+        default_greeting_index = int(payload.get("default_greeting_index") or 0)
+
+        saved = character_store.upsert_character_from_fields(
+            data_dir=self.data_dir,
+            char_id=(str(payload.get("character_id") or "").strip() or None),
+            name=name,
+            full_name=str(payload.get("full_name") or "").strip(),
+            aliases=aliases,
+            subtitle=str(payload.get("subtitle") or "").strip(),
+            accent=str(payload.get("accent") or "").strip(),
+            default_user_name=str(payload.get("default_user_name") or "").strip()
+            if "default_user_name" in payload
+            else None,
+            folder=str(payload.get("folder") or "").strip(),
+            extra_dirs=extra_dirs,
+            avatar=str(payload.get("avatar") or "").strip() if "avatar" in payload else None,
+            default_sprite=str(payload.get("default_sprite") or "").strip()
+            if "default_sprite" in payload
+            else None,
+            description=str(payload.get("description") or "") if "description" in payload else None,
+            worldbook=str(payload.get("worldbook") or "") if "worldbook" in payload else None,
+            worldbook_name=str(payload.get("worldbook_name") or "").strip() or None,
+            mes_example=str(payload.get("mes_example") or "") if "mes_example" in payload else None,
+            system_prompt=str(payload.get("system_prompt") or "") if "system_prompt" in payload else None,
+            greetings=greetings,
+            default_greeting_index=default_greeting_index,
+            merge_aliases=False,
+            merge_extra_dirs=False,
+        )
+        conv_id = self._extract_conv_id(meta) or self._extract_conv_id(payload.get("conversation_id"))
+        tab_session = self._resolve_session_from_context(meta=meta) if conv_id else None
+        state = self._build_state(session_override=tab_session)
+        return {
+            "content": [{"type": "text", "text": f"已保存角色卡：{saved['name']}"}],
+            "structuredContent": {
+                "character": saved,
+                "state": state,
+            },
+        }
+
+    def tool_delete_character_card(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
+        payload = args or {}
+        char_id = str(payload.get("character_id") or "").strip()
+        if not char_id:
+            return {
+                "isError": True,
+                "content": [{"type": "text", "text": "缺少 character_id"}],
+            }
+        deleted = character_store.delete_character(self.data_dir, char_id)
+        conv_id = self._extract_conv_id(meta) or self._extract_conv_id(payload.get("conversation_id"))
+        tab_session = self._resolve_session_from_context(meta=meta) if conv_id else None
+        state = self._build_state(session_override=tab_session)
+        return {
+            "content": [{"type": "text", "text": "已删除角色卡" if deleted else "未找到对应角色卡"}],
+            "structuredContent": {
+                "deleted": deleted,
+                "character_id": char_id,
+                "state": state,
+            },
+        }
+
+    def tool_import_character_json(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
+        payload = args or {}
+        raw_obj = payload.get("card_json")
+        if raw_obj is None:
+            json_text = str(payload.get("json_text") or "").strip()
+            if not json_text:
+                return {
+                    "isError": True,
+                    "content": [{"type": "text", "text": "请提供有效的角色卡 JSON 内容"}],
+                }
+            try:
+                raw_obj = json.loads(json_text.lstrip("\ufeff"))
+            except Exception as e:
+                return {
+                    "isError": True,
+                    "content": [{"type": "text", "text": f"JSON 解析失败：{e}"}],
+                }
+        if not isinstance(raw_obj, dict):
+            return {
+                "isError": True,
+                "content": [{"type": "text", "text": "角色卡 JSON 顶层必须为对象"}],
+            }
+
+        target_id = str(payload.get("character_id") or "").strip() or None
+        short_name = str(payload.get("short_name") or "").strip()
+        imported_card = character_store.import_tavern_json(
+            data_dir=self.data_dir,
+            raw_json=raw_obj,
+            char_id=target_id,
+            short_name=short_name,
+        )
+        summary = character_store.build_ui_character_summary(
+            imported_card, data_dir=self.data_dir, plugin_root=self.plugin_root
+        )
+        conv_id = self._extract_conv_id(meta) or self._extract_conv_id(payload.get("conversation_id"))
+        tab_session = self._resolve_session_from_context(meta=meta) if conv_id else None
+        state = self._build_state(session_override=tab_session)
+        return {
+            "content": [{"type": "text", "text": f"已导入角色卡：{summary['full_name']}"}],
+            "structuredContent": {
+                "character": summary,
+                "state": state,
+            },
+        }
+
+    def tool_build_volume1_pack(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
+        """
+        Assemble a Volume-1 6-layer XML startup pack for the chosen character &
+        greeting, copy it to the OS clipboard (never auto-sending!), and return
+        metadata so the UI can enter temporary preview state without persisting a binding.
+        """
+        payload = args or {}
+        char_id = str(payload.get("character_id") or "").strip()
+        if not char_id:
+            return {
+                "isError": True,
+                "content": [{"type": "text", "text": "请选择角色"}],
+            }
+
+        card = character_store.load_card(self.data_dir, char_id)
+        if not card:
+            return {
+                "isError": True,
+                "content": [{"type": "text", "text": f"未找到角色卡：{char_id}"}],
+            }
+
+        greeting = payload.get("greeting")
+        if greeting is not None:
+            greeting = str(greeting)
+        user_name = str(payload.get("user_name") or "").strip() or None
+        include_mes_example = payload.get("include_mes_example", True) is not False
+
+        xml_text = xml_builder.build_volume1_pack(
+            card=card,
+            greeting=greeting,
+            user_name=user_name,
+            include_mes_example=include_mes_example,
+        )
+
+        copy_to_clipboard = payload.get("copy_to_clipboard", True) is not False
+        copied = False
+        copy_method = "skipped"
+        if copy_to_clipboard:
+            copied, copy_method = _copy_text_to_clipboard(xml_text)
+
+        summary = character_store.build_ui_character_summary(
+            card, data_dir=self.data_dir, plugin_root=self.plugin_root
+        )
+        est_tokens = character_store.estimate_text_tokens(xml_text)
+
+        return {
+            "content": [{"type": "text", "text": f"已拼装 {summary['name']} 第一卷六层 XML（~{est_tokens} tokens）"}],
+            "structuredContent": {
+                "xml": xml_text,
+                "copied": copied,
+                "copy_method": copy_method,
+                "character_id": summary["id"],
+                "character_name": summary["name"],
+                "default_sprite_filename": summary["default_sprite_filename"],
+                "char_count": len(xml_text),
+                "est_tokens": est_tokens,
             },
         }
 
@@ -371,7 +810,8 @@ class PortraitServer:
                             "ui": {"resourceUri": APP_URI},
                             "com.google.antigravity/ui": {
                                 "entrypoints": [
-                                    {"type": "aux_pane", "title": "RP 立绘"}
+                                    {"type": "aux_pane", "title": "RP 立绘"},
+                                    {"type": "global", "title": "RP 角色库"},
                                 ]
                             },
                         },
@@ -407,6 +847,8 @@ class PortraitServer:
                                 "filename": {"type": "string"},
                                 "dataUrl": {"type": "string"},
                                 "conversation_id": {"type": "string"},
+                                "set_as": {"type": "string"},
+                                "skip_select_pref": {"type": "boolean"},
                             },
                             "required": ["character_id", "filename", "dataUrl"],
                         },
@@ -417,6 +859,22 @@ class PortraitServer:
                         "title": "Save Portrait Preferences",
                         "description": "Internal app tool: persist per-conversation display preferences.",
                         "inputSchema": {"type": "object", "properties": {}},
+                        "_meta": {"ui": {"visibility": ["app"]}},
+                    },
+                    {
+                        "name": "set_conversation_sprite",
+                        "title": "Set Conversation Override Sprite",
+                        "description": "Internal app tool: persist per-conversation sprite override in conversation_bindings.json without touching character default_sprite.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "conversation_id": {"type": "string"},
+                                "character_id": {"type": "string"},
+                                "filename": {"type": "string"},
+                                "reset_default": {"type": "boolean"},
+                            },
+                            "required": ["character_id"],
+                        },
                         "_meta": {"ui": {"visibility": ["app"]}},
                     },
                     {
@@ -435,6 +893,83 @@ class PortraitServer:
                                 "conversation_id": {"type": "string"},
                             },
                             "required": ["name"],
+                        },
+                        "_meta": {"ui": {"visibility": ["app"]}},
+                    },
+                    {
+                        "name": "save_character_card",
+                        "title": "Save Character Card V2",
+                        "description": "Internal app tool: create or update a full Chara Card V2 character JSON.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "character_id": {"type": "string"},
+                                "name": {"type": "string"},
+                                "full_name": {"type": "string"},
+                                "aliases": {"type": "string"},
+                                "subtitle": {"type": "string"},
+                                "accent": {"type": "string"},
+                                "default_user_name": {"type": "string"},
+                                "folder": {"type": "string"},
+                                "extra_dirs": {"type": "string"},
+                                "avatar": {"type": "string"},
+                                "default_sprite": {"type": "string"},
+                                "description": {"type": "string"},
+                                "worldbook": {"type": "string"},
+                                "worldbook_name": {"type": "string"},
+                                "mes_example": {"type": "string"},
+                                "system_prompt": {"type": "string"},
+                                "greetings": {"type": "array", "items": {"type": "string"}},
+                                "default_greeting_index": {"type": "integer"},
+                                "conversation_id": {"type": "string"},
+                            },
+                            "required": ["name"],
+                        },
+                        "_meta": {"ui": {"visibility": ["app"]}},
+                    },
+                    {
+                        "name": "delete_character_card",
+                        "title": "Delete Character Card V2",
+                        "description": "Internal app tool: delete a character V2 JSON file without removing portrait images.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "character_id": {"type": "string"},
+                                "conversation_id": {"type": "string"},
+                            },
+                            "required": ["character_id"],
+                        },
+                        "_meta": {"ui": {"visibility": ["app"]}},
+                    },
+                    {
+                        "name": "import_character_json",
+                        "title": "Import SillyTavern JSON Card",
+                        "description": "Internal app tool: import a SillyTavern V2/V3 JSON character card.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "json_text": {"type": "string"},
+                                "character_id": {"type": "string"},
+                                "short_name": {"type": "string"},
+                                "conversation_id": {"type": "string"},
+                            },
+                        },
+                        "_meta": {"ui": {"visibility": ["app"]}},
+                    },
+                    {
+                        "name": "build_volume1_pack",
+                        "title": "Build Volume-1 XML Startup Pack",
+                        "description": "Internal app tool: assemble Volume-1 6-layer XML from a Chara Card V2 and copy to clipboard without auto-sending.",
+                        "inputSchema": {
+                            "type": "object",
+                            "properties": {
+                                "character_id": {"type": "string"},
+                                "greeting": {"type": "string"},
+                                "user_name": {"type": "string"},
+                                "include_mes_example": {"type": "boolean"},
+                                "copy_to_clipboard": {"type": "boolean"},
+                            },
+                            "required": ["character_id"],
                         },
                         "_meta": {"ui": {"visibility": ["app"]}},
                     },
@@ -464,7 +999,12 @@ class PortraitServer:
                 "get_portrait_image": self.tool_get_portrait_image,
                 "upload_portrait": lambda a: self.tool_upload_portrait(a, meta=meta),
                 "save_prefs": lambda a: self.tool_save_prefs(a, meta=meta),
+                "set_conversation_sprite": lambda a: self.tool_set_conversation_sprite(a, meta=meta),
                 "add_character": lambda a: self.tool_add_character(a, meta=meta),
+                "save_character_card": lambda a: self.tool_save_character_card(a, meta=meta),
+                "delete_character_card": lambda a: self.tool_delete_character_card(a, meta=meta),
+                "import_character_json": lambda a: self.tool_import_character_json(a, meta=meta),
+                "build_volume1_pack": lambda a: self.tool_build_volume1_pack(a, meta=meta),
                 "open_portraits_folder": self.tool_open_portraits_folder,
             }
             handler = dispatch.get(name)
