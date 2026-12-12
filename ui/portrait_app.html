@@ -7,6 +7,7 @@
 <style>
   :root {
     --char-accent: #60a5fa;
+    --host-top-inset: 0px;
   }
   * { box-sizing: border-box; }
   html, body {
@@ -40,21 +41,26 @@
   /* Top hover toolbar */
   .toolbar {
     position: fixed;
-    top: var(--toolbar-top, 8px);
+    top: calc(var(--host-top-inset, 0px) + var(--toolbar-top, 8px));
     left: 8px;
     right: 8px;
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    gap: 6px;
-    padding: 6px 8px;
+    gap: 4px;
+    padding: 5px 6px;
     border-radius: 10px;
     background: color-mix(in srgb, var(--color-background-secondary, #1c1e26) 90%, transparent);
     backdrop-filter: blur(10px);
     border: 1px solid var(--color-border-primary, rgba(128,128,128,0.25));
     z-index: 20;
     opacity: 0.62;
+    overflow-x: auto;
+    scrollbar-width: none;
     transition: opacity 0.2s ease, top 0.22s ease, left 0.22s ease, right 0.22s ease;
+  }
+  .toolbar::-webkit-scrollbar {
+    display: none;
   }
   body.floating-card .toolbar {
     left: 14px;
@@ -68,14 +74,42 @@
   .toolbar button,
   .toolbar select {
     height: 26px;
-    padding: 0 8px;
+    padding: 0 6px;
     border-radius: 7px;
     border: 1px solid var(--color-border-primary, rgba(128,128,128,0.32));
     background: var(--color-background-primary, #161820);
     color: var(--color-text-primary, #eceef4);
-    font-size: 12px;
+    font-size: 11px;
     cursor: pointer;
     outline: none;
+    white-space: nowrap;
+  }
+  .toolbar button {
+    flex-shrink: 0;
+  }
+  .toolbar button.icon-btn {
+    width: 26px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .toolbar button.icon-btn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    pointer-events: none;
+  }
+  .toolbar select {
+    flex: 0 1 auto;
+    min-width: 48px;
+    max-width: 108px;
+    padding: 0 4px 0 6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #sel-portrait {
+    max-width: 92px;
   }
   .toolbar button:hover,
   .toolbar select:hover {
@@ -86,7 +120,7 @@
     color: var(--char-accent);
     font-weight: 600;
   }
-  .spacer { flex: 1; }
+  .spacer { flex: 1 1 0; min-width: 0; }
 
   /* Standby view (normal non-RP chats or hidden) */
   #standby-view {
@@ -317,7 +351,7 @@
     transform: translateY(6px);
     transition: all 0.2s ease;
     pointer-events: none;
-    z-index: 50;
+    z-index: 90;
   }
   #toast.show {
     opacity: 1;
@@ -328,10 +362,15 @@
   .modal-backdrop {
     position: fixed;
     inset: 0;
+    padding-top: var(--host-top-inset, 0px);
     background: var(--color-background-primary, #14161e);
     display: none;
     flex-direction: column;
     z-index: 60;
+  }
+  body.global-surface #btn-pick-close1,
+  body.global-surface #btn-pick-close2 {
+    display: none;
   }
   .modal-backdrop.open {
     display: flex;
@@ -694,12 +733,30 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 8px;
     font-size: 11px;
     color: var(--color-text-secondary, #a8b0c2);
+  }
+  .token-bar-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .token-zone-pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 99px;
+    line-height: 1.4;
+    background: rgba(52, 211, 153, 0.16);
+    color: #34d399;
+    white-space: nowrap;
   }
   .token-cap {
     font-size: 10px;
     color: var(--color-text-tertiary, #7f8799);
+    white-space: nowrap;
   }
   .token-track {
     width: 100%;
@@ -1018,7 +1075,7 @@
   }
   #copy-fallback-modal {
     z-index: 70;
-    padding: 16px;
+    padding: calc(var(--host-top-inset, 0px) + 16px) 16px 16px 16px;
     align-items: center;
     justify-content: center;
     background: rgba(0, 0, 0, 0.55);
@@ -1052,17 +1109,26 @@
 </head>
 <body>
   <div class="toolbar">
-    <button id="btn-mode" title="切换自动识别 / 手动选角">自动识别</button>
+    <button id="btn-mode" title="切换自动识别 / 手动选角">自动</button>
     <select id="sel-char" title="选择角色"></select>
     <select id="sel-portrait" title="切换立绘/差分"></select>
     <button id="btn-fit" title="切换全身 / 半身特写">全身</button>
     <span class="spacer"></span>
-    <button id="btn-exit-preview" style="display:none" title="退出临时预览，回到无立绘空态">退出预览</button>
     <button id="btn-pick-char" title="选择角色与开场白，生成第一卷六层 XML">选卡</button>
-    <button id="btn-add-char" title="角色卡管理（新建 / 编辑 / 导入酒馆 JSON）">+ 角色</button>
-    <button id="btn-upload" title="导入图片到当前角色立绘库">+ 导入</button>
-    <button id="btn-folder" title="打开本地立绘文件夹">目录</button>
-    <button id="btn-toggle" title="临时隐藏或显示立绘">隐藏</button>
+    <button id="btn-add-char" title="角色卡管理（新建 / 编辑 / 导入酒馆 JSON）">角色</button>
+    <button id="btn-upload" class="icon-btn" title="导入立绘图片到当前角色" aria-label="导入立绘">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+    </button>
+    <button id="btn-folder" class="icon-btn" title="打开本地立绘文件夹" aria-label="打开目录">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+      </svg>
+    </button>
+    <button id="btn-clear-sel" style="display:none" title="清空当前立绘显示，退回无立绘待机页（不清除角色绑定）">清空</button>
   </div>
 
   <input id="file-input" type="file" accept="image/*" style="display:none" />
@@ -1106,6 +1172,7 @@
     <div id="picker-step1" class="pick-body">
       <div class="mgr-header">
         <div class="mgr-header-title">选择角色开启对话</div>
+        <button type="button" id="btn-pick-import" class="mini-btn" title="从酒馆 V2/V3 JSON 导入为新角色">导入 JSON</button>
         <button type="button" id="btn-pick-manage" class="mini-btn">+ 角色管理</button>
         <button type="button" id="btn-pick-close1" class="mini-btn" title="关闭">✕</button>
       </div>
@@ -1135,7 +1202,7 @@
           <div class="mgr-grid-2">
             <div class="field">
               <label for="pick-user-name">本次玩家称呼</label>
-              <input id="pick-user-name" type="text" placeholder="例如：九郎（留空默认“用户”）" />
+              <input id="pick-user-name" type="text" placeholder="输入角色对你的称呼（留空默认“用户”）" />
             </div>
             <div class="field" style="justify-content:flex-end">
               <label class="pick-check-row" id="pick-inc-example-wrap">
@@ -1210,29 +1277,29 @@
             <div class="mgr-grid-2">
               <div class="field">
                 <label for="inp-name">角色简称（必填）</label>
-                <input id="inp-name" type="text" placeholder="例如：冰织" required />
+                <input id="inp-name" type="text" placeholder="输入角色常用简称" required />
               </div>
               <div class="field">
                 <label for="inp-fullname">角色全名</label>
-                <input id="inp-fullname" type="text" placeholder="例如：圣代桥冰织" />
+                <input id="inp-fullname" type="text" placeholder="输入角色完整姓名（可选）" />
               </div>
               <div class="field">
                 <label for="inp-default-user">默认玩家名称</label>
-                <input id="inp-default-user" type="text" placeholder="例如：九郎（留空默认“用户”）" />
+                <input id="inp-default-user" type="text" placeholder="输入角色对你的称呼（留空默认“用户”）" />
               </div>
               <div class="field">
                 <label for="inp-subtitle">名牌副标题</label>
-                <input id="inp-subtitle" type="text" placeholder="例如：芙克洛蛋糕店" />
+                <input id="inp-subtitle" type="text" placeholder="例如：身份、所属组织或常驻地点（可选）" />
               </div>
             </div>
             <div class="field">
               <label for="inp-aliases">识别别名（逗号分隔）</label>
-              <input id="inp-aliases" type="text" placeholder="例如：圣代桥冰织, 冰织, Hiori" />
+              <input id="inp-aliases" type="text" placeholder="输入角色的简称、外号或外文名，用逗号分隔" />
             </div>
             <div class="field">
               <label for="inp-extradir">外挂立绘目录（可选，多目录用逗号分隔）</label>
               <div class="mgr-row-inline">
-                <input id="inp-extradir" type="text" placeholder="例如：D:\Portraits\Hiori" />
+                <input id="inp-extradir" type="text" placeholder="输入本地立绘文件夹路径（可选）" />
                 <button type="button" id="btn-mgr-open-folder" class="mini-btn">打开目录</button>
               </div>
             </div>
@@ -1330,10 +1397,13 @@
         </div>
 
         <div class="mgr-footer">
-          <div class="token-bar-wrap">
+          <div class="token-bar-wrap" id="mgr-token-wrap">
             <div class="token-bar-top">
-              <span id="mgr-token-text">静态层预估 ~0 tokens</span>
-              <span class="token-cap">/ 128k 甜点区</span>
+              <span class="token-bar-left">
+                <span id="mgr-token-text">静态层预估 ~0 tokens</span>
+                <span id="mgr-token-zone" class="token-zone-pill">黄金区</span>
+              </span>
+              <span class="token-cap">/ 24k 建议上限</span>
             </div>
             <div class="token-track"><div id="mgr-token-fill"></div></div>
           </div>
@@ -1525,11 +1595,11 @@ function estimateTokensClient(text){
   return Math.round(cjk*0.85+(s.length-cjk)*0.28);
 }
 function isBoundActive(r){if(!r||!Y.binding||!Y.binding.character_id)return!1;let e=Y.prefs||{};if(e.mode==="manual")return!1;return Y.binding.character_id===r.id}
-function nd(){let e=Y.prefs||{},t=Y.characters||[];if(!t.length)return null;if(e.mode==="manual")return t.find(n=>n.id===e.manual_character_id)||t[0];let b=Y.binding;if(b&&b.character_id){let boundCh=t.find(o=>o.id===b.character_id);if(boundCh){previewCharId=null;previewConvId=null;return boundCh}}let r=Y.active_session||{};if(r.is_rp&&r.character_id){let found=t.find(o=>o.id===r.character_id);if(found){previewCharId=null;previewConvId=null;return found}}if(previewCharId){let curConv=r.conversation_id||"";if(previewConvId&&curConv&&previewConvId!==curConv){previewCharId=null;previewConvId=null;return null}let pv=t.find(o=>o.id===previewCharId);if(pv)return pv;previewCharId=null;previewConvId=null}return null}
+function nd(){let e=Y.prefs||{},t=Y.characters||[];if(!t.length)return null;if(e.mode==="manual")return t.find(n=>n.id===e.manual_character_id)||t[0];let r=Y.active_session||{};if(previewCharId){let curConv=r.conversation_id||"";if(previewConvId&&curConv&&previewConvId!==curConv){previewCharId=null;previewConvId=null}else{let pv=t.find(o=>o.id===previewCharId);if(pv)return pv;previewCharId=null;previewConvId=null}}if(e.cleared)return null;let b=Y.binding;if(b&&b.character_id){let boundCh=t.find(o=>o.id===b.character_id);if(boundCh){previewCharId=null;previewConvId=null;return boundCh}}if(r.is_rp&&r.character_id){let found=t.find(o=>o.id===r.character_id);if(found){previewCharId=null;previewConvId=null;return found}}return null}
 function isPreviewActive(r){if(!r||!previewCharId||r.id!==previewCharId)return!1;let e=Y.prefs||{},t=Y.active_session||{};if(e.mode==="manual")return!1;if(isBoundActive(r))return!1;if(t.is_rp&&t.character_id===r.id)return!1;return!0}
 function Yz(e,inPreview){if(!e||!e.portraits||!e.portraits.length)return null;if(!inPreview){if(isBoundActive(e)){let ov=Y.binding&&Y.binding.override_sprite_filename||null;if(ov&&e.portraits.some(r=>r.filename===ov))return ov;if(e.default_sprite_filename&&e.portraits.some(r=>r.filename===e.default_sprite_filename))return e.default_sprite_filename;return e.portraits[0].filename}let t=Y.prefs&&Y.prefs.selected_portrait&&Y.prefs.selected_portrait[e.id]||null;if(t&&e.portraits.some(r=>r.filename===t))return t}if(e.default_sprite_filename&&e.portraits.some(r=>r.filename===e.default_sprite_filename))return e.default_sprite_filename;return e.portraits[0].filename}
-function AT(e){let t=Y.prefs||{},r=Y.characters||[],inPv=isPreviewActive(e),o=F("btn-mode");o.textContent=t.mode==="auto"?"\u81EA\u52A8\u8BC6\u522B":"\u624B\u52A8\u9009\u62E9",o.classList.toggle("active",t.mode==="auto");let n=F("sel-char"),i=n.value;n.innerHTML="";for(let s of r){let c=document.createElement("option");c.value=s.id,c.textContent=`${s.name} (${(s.portraits||[]).length})`,n.appendChild(c)}e?n.value=e.id:i&&r.some(s=>s.id===i)&&(n.value=i),n.style.display=t.mode==="manual"?"inline-block":"none";let a=F("sel-portrait");if(a.innerHTML="",e&&e.portraits&&e.portraits.length>0){for(let c of e.portraits){let u=document.createElement("option");u.value=c.filename,u.textContent=c.label,a.appendChild(u)}let s=Yz(e,inPv);s&&(a.value=s),a.style.display=e.portraits.length>1&&!inPv?"inline-block":"none"}else a.style.display="none";F("btn-fit").textContent=t.fit==="cover"?"\u7279\u5199":"\u5168\u8EAB",F("btn-toggle").textContent=t.enabled?"\u9690\u85CF":"\u663E\u793A";let ep=F("btn-exit-preview");ep&&(ep.style.display=inPv?"inline-block":"none")}
-async function ka(){let e=Y.prefs||{},t=Y.active_session||{},r=nd(),inPv=isPreviewActive(r),inBound=isBoundActive(r);AT(r);let o=F("standby-view"),n=F("stage-view"),k=F("stage-card"),i=F("empty-portrait-view"),a=F("portrait-img");if(!e.enabled||!r){o.style.display="flex",n.style.display="none",resetFloatingLayout();let u=F("standby-title"),d=F("standby-sub"),prim=F("standby-primary"),qlbl=F("standby-quick-label"),p=F("standby-quick");prim.innerHTML="",p.innerHTML="",qlbl.style.display="none";if(e.enabled){if(t.is_rp&&!t.character_id){u.textContent="\u68C0\u6D4B\u5230 RP \u5BF9\u8BDD\uFF0C\u4F46\u89D2\u8272\u4E0D\u5728\u5E93\u4E2D";d.textContent="\u53EF\u70B9\u51FB\u4E0B\u65B9\u300C+ \u89D2\u8272 / \u7BA1\u7406\u300D\u6DFB\u52A0\u6216\u5BFC\u5165\u89D2\u8272\u5361\uFF0C\u6216\u70B9\u300C\u9009\u62E9\u89D2\u8272\u300D\u91CD\u65B0\u5F00\u5C40\u3002"}else{u.textContent="\u65B0\u5BF9\u8BDD / \u666E\u901A\u5BF9\u8BDD";d.textContent="\u70B9\u51FB\u300C\u9009\u62E9\u89D2\u8272\u300D\u62FC\u88C5\u7B2C\u4E00\u5377\u516D\u5C42 XML \u5F00\u542F\u89D2\u8272\u626E\u6F14\uFF0C\u6216\u7BA1\u7406\u672C\u5730\u89D2\u8272\u5361\u5E93\u3002"}let bPick=document.createElement("button");bPick.className="primary-btn",bPick.textContent="\u9009\u62E9\u89D2\u8272",bPick.addEventListener("click",()=>openPicker()),prim.appendChild(bPick);let bMgr=document.createElement("button");bMgr.className="ghost-btn",bMgr.style.marginTop="0",bMgr.textContent="+ \u89D2\u8272 / \u7BA1\u7406",bMgr.addEventListener("click",()=>openManager()),prim.appendChild(bMgr);if((Y.characters||[]).length>0){qlbl.style.display="";for(let h of Y.characters){let v=document.createElement("button");v.className="ghost-btn",v.textContent=`${h.name} (${(h.portraits||[]).length})`,v.addEventListener("click",()=>un({mode:"manual",enabled:!0,manual_character_id:h.id})),p.appendChild(v)}}}else{u.textContent="\u7ACB\u7ED8\u5DF2\u9690\u85CF",d.textContent="\u968F\u65F6\u53EF\u70B9\u51FB\u91CD\u65B0\u663E\u793A\uFF0C\u6216\u5173\u95ED\u4FA7\u8FB9\u680F\u6807\u7B7E\u9875\u3002";let f=document.createElement("button");f.className="primary-btn",f.textContent="\u91CD\u65B0\u663E\u793A",f.addEventListener("click",()=>un({enabled:!0})),prim.appendChild(f)}return}o.style.display="none",n.style.display="flex",document.documentElement.style.setProperty("--char-accent",r.accent||"#8b5cf6"),F("char-name").textContent=r.full_name||r.name,F("char-sub").textContent=inPv?"\u9884\u89C8\u6001 \xB7 \u8BF7 Ctrl+V \u7C98\u8D34\u5E76\u53D1\u9001\u9996\u6761\u6D88\u606F":(r.subtitle||(inBound?(Y.binding&&Y.binding.override_valid?"\u5DF2\u7ED1\u5B9A \xB7 \u5355\u5BF9\u8BDD\u7ACB\u7ED8":"\u5DF2\u7ED1\u5B9A\u5BF9\u8BDD"):(e.mode==="auto"?"\u81EA\u52A8\u5339\u914D":"\u624B\u52A8\u6A21\u5F0F"))),F("mode-badge").textContent=inPv?"PREVIEW":(inBound?"BOUND":(e.mode==="auto"?"AUTO":"MANUAL"));let s=Yz(r,inPv);if(!s){k&&(k.style.display="none"),a.style.display="none",i.style.display="flex",F("empty-char-title").textContent=r.full_name||r.name,F("empty-char-hint").textContent=inPv?`\u5DF2\u590D\u5236 ${r.name} \u7684\u7B2C\u4E00\u5377\u516D\u5C42 XML\uFF08\u8BE5\u89D2\u8272\u6682\u65E0\u7ACB\u7ED8\uFF0C\u53EF\u62D6\u5165\u56FE\u7247\u6216\u76F4\u63A5 Ctrl+V \u5F00\u804A\uFF09\u3002`:`\u628A ${r.name} \u7684\u7ACB\u7ED8\uFF08PNG / WebP / JPG / JFIF / GIF\uFF09\u76F4\u63A5\u62D6\u5230\u8FD9\u91CC\uFF0C\u6216\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u6253\u5F00\u7ACB\u7ED8\u6587\u4EF6\u5939\u653E\u5165\u3002`,td="",za=null,curFilename="",curTopBlank=0,resetFloatingLayout();return}i.style.display="none",k&&(k.style.display="flex"),a.style.display="block",a.classList.toggle("fit-cover",e.fit==="cover"),curFilename=s;let c=`${r.id}::${s}`;if(c!==td){td=c,curTopBlank=0,lastLayoutKey="";let dataUrl=await fetchPortraitDataUrl(r.id,s);if(dataUrl){za=dataUrl,a.src=dataUrl,a.alt=r.name,a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename),scheduleLayout())}else Ke("\u8BFB\u53D6\u7ACB\u7ED8\u5931\u8D25")}else za&&a.src!==za&&(a.src=za),a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename)),scheduleLayout()}
+function AT(e){let t=Y.prefs||{},r=Y.characters||[],inPv=isPreviewActive(e),o=F("btn-mode");o.textContent=t.mode==="auto"?"\u81EA\u52A8":"\u624B\u52A8",o.classList.toggle("active",t.mode==="auto"&&!t.cleared);let n=F("sel-char"),i=n.value;n.innerHTML="";for(let s of r){let c=document.createElement("option");c.value=s.id,c.textContent=`${s.name} (${(s.portraits||[]).length})`,n.appendChild(c)}e?n.value=e.id:i&&r.some(s=>s.id===i)&&(n.value=i),n.style.display=t.mode==="manual"?"inline-block":"none";let a=F("sel-portrait");if(a.innerHTML="",e&&e.portraits&&e.portraits.length>0){for(let c of e.portraits){let u=document.createElement("option");u.value=c.filename,u.textContent=c.label,a.appendChild(u)}let s=Yz(e,inPv);s&&(a.value=s),a.style.display=e.portraits.length>1&&!inPv?"inline-block":"none"}else a.style.display="none";F("btn-fit").textContent=t.fit==="cover"?"\u7279\u5199":"\u5168\u8EAB";let clr=F("btn-clear-sel");clr&&(clr.style.display=(e&&t.enabled!==!1)?"inline-block":"none")}
+async function ka(){let e=Y.prefs||{},t=Y.active_session||{},r=nd(),inPv=isPreviewActive(r),inBound=isBoundActive(r),hasRpChar=!!((Y.binding&&Y.binding.character_id)||(t.is_rp&&t.character_id));AT(r);let o=F("standby-view"),n=F("stage-view"),k=F("stage-card"),i=F("empty-portrait-view"),a=F("portrait-img");if(e.enabled===!1||!r){o.style.display="flex",n.style.display="none",resetFloatingLayout();let u=F("standby-title"),d=F("standby-sub"),prim=F("standby-primary"),qlbl=F("standby-quick-label"),p=F("standby-quick");prim.innerHTML="",p.innerHTML="",qlbl.style.display="none";if(hasRpChar&&(e.cleared||e.enabled===!1)){u.textContent="\u5DF2\u6E05\u7A7A\u5F53\u524D\u7ACB\u7ED8\u663E\u793A",d.textContent="\u5BF9\u8BDD\u4E0E\u89D2\u8272\u7684\u7ED1\u5B9A\u5DF2\u4FDD\u7559\uFF0C\u53EF\u4E00\u952E\u6062\u590D\u81EA\u52A8\u8BC6\u522B\uFF0C\u6216\u91CD\u65B0\u9009\u62E9\u89D2\u8272\u3002";let bRec=document.createElement("button");bRec.className="primary-btn",bRec.textContent="\u6062\u590D\u81EA\u52A8\u8BC6\u522B",bRec.addEventListener("click",()=>un({mode:"auto",cleared:!1,enabled:!0})),prim.appendChild(bRec);let bPick=document.createElement("button");bPick.className="ghost-btn",bPick.style.marginTop="0",bPick.textContent="\u9009\u62E9\u89D2\u8272",bPick.addEventListener("click",()=>openPicker()),prim.appendChild(bPick);let bMgr=document.createElement("button");bMgr.className="ghost-btn",bMgr.style.marginTop="0",bMgr.textContent="\u89D2\u8272\u7BA1\u7406",bMgr.addEventListener("click",()=>openManager()),prim.appendChild(bMgr)}else{if(t.is_rp&&!t.character_id){u.textContent="\u68C0\u6D4B\u5230 RP \u5BF9\u8BDD\uFF0C\u4F46\u89D2\u8272\u4E0D\u5728\u5E93\u4E2D";d.textContent="\u53EF\u70B9\u51FB\u4E0B\u65B9\u300C\u89D2\u8272\u7BA1\u7406\u300D\u6DFB\u52A0\u6216\u5BFC\u5165\u89D2\u8272\u5361\uFF0C\u6216\u70B9\u300C\u9009\u62E9\u89D2\u8272\u300D\u91CD\u65B0\u5F00\u5C40\u3002"}else{u.textContent="\u65B0\u5BF9\u8BDD / \u666E\u901A\u5BF9\u8BDD";d.textContent="\u70B9\u51FB\u300C\u9009\u62E9\u89D2\u8272\u300D\u62FC\u88C5\u7B2C\u4E00\u5377\u516D\u5C42 XML \u5F00\u542F\u89D2\u8272\u626E\u6F14\uFF0C\u6216\u7BA1\u7406\u672C\u5730\u89D2\u8272\u5361\u5E93\u3002"}let bPick=document.createElement("button");bPick.className="primary-btn",bPick.textContent="\u9009\u62E9\u89D2\u8272",bPick.addEventListener("click",()=>openPicker()),prim.appendChild(bPick);let bMgr=document.createElement("button");bMgr.className="ghost-btn",bMgr.style.marginTop="0",bMgr.textContent="\u89D2\u8272\u7BA1\u7406",bMgr.addEventListener("click",()=>openManager()),prim.appendChild(bMgr)}if((Y.characters||[]).length>0){qlbl.style.display="";for(let h of Y.characters){let v=document.createElement("button");v.className="ghost-btn",v.textContent=`${h.name} (${(h.portraits||[]).length})`,v.addEventListener("click",()=>un({mode:"manual",enabled:!0,cleared:!1,manual_character_id:h.id})),p.appendChild(v)}}return}o.style.display="none",n.style.display="flex",document.documentElement.style.setProperty("--char-accent",r.accent||"#8b5cf6"),F("char-name").textContent=r.full_name||r.name,F("char-sub").textContent=inPv?"\u9884\u89C8\u6001 \xB7 \u8BF7 Ctrl+V \u7C98\u8D34\u5E76\u53D1\u9001\u9996\u6761\u6D88\u606F":(r.subtitle||(inBound?(Y.binding&&Y.binding.override_valid?"\u5DF2\u7ED1\u5B9A \xB7 \u5355\u5BF9\u8BDD\u7ACB\u7ED8":"\u5DF2\u7ED1\u5B9A\u5BF9\u8BDD"):(e.mode==="auto"?"\u81EA\u52A8\u5339\u914D":"\u624B\u52A8\u6A21\u5F0F"))),F("mode-badge").textContent=inPv?"PREVIEW":(inBound?"BOUND":(e.mode==="auto"?"AUTO":"MANUAL"));let s=Yz(r,inPv);if(!s){k&&(k.style.display="none"),a.style.display="none",i.style.display="flex",F("empty-char-title").textContent=r.full_name||r.name,F("empty-char-hint").textContent=inPv?`\u5DF2\u590D\u5236 ${r.name} \u7684\u7B2C\u4E00\u5377\u516D\u5C42 XML\uFF08\u8BE5\u89D2\u8272\u6682\u65E0\u7ACB\u7ED8\uFF0C\u53EF\u62D6\u5165\u56FE\u7247\u6216\u76F4\u63A5 Ctrl+V \u5F00\u804A\uFF09\u3002`:`\u628A ${r.name} \u7684\u7ACB\u7ED8\uFF08PNG / WebP / JPG / JFIF / GIF\uFF09\u76F4\u63A5\u62D6\u5230\u8FD9\u91CC\uFF0C\u6216\u70B9\u51FB\u4E0B\u65B9\u6309\u94AE\u6253\u5F00\u7ACB\u7ED8\u6587\u4EF6\u5939\u653E\u5165\u3002`,td="",za=null,curFilename="",curTopBlank=0,resetFloatingLayout();return}i.style.display="none",k&&(k.style.display="flex"),a.style.display="block",a.classList.toggle("fit-cover",e.fit==="cover"),curFilename=s;let c=`${r.id}::${s}`;if(c!==td){td=c,curTopBlank=0,lastLayoutKey="";let dataUrl=await fetchPortraitDataUrl(r.id,s);if(dataUrl){za=dataUrl,a.src=dataUrl,a.alt=r.name,a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename),scheduleLayout())}else Ke("\u8BFB\u53D6\u7ACB\u7ED8\u5931\u8D25")}else za&&a.src!==za&&(a.src=za),a.complete&&a.naturalWidth>0&&(curTopBlank=detectTopBlankRatio(a,td,curFilename)),scheduleLayout()}
 var Kz=!1,isGlobalSurface=!1,globalAutoOpened=!1,mgrOpen=!1,pickerOpen=!1,previewCharId=null,previewConvId=null,pickCharId=null,pickGreetIdx=0,pickGreetEdited=!1,mgrSelectedId=null,mgrGreetings=[],mgrGreetIdx=0,mgrDeleteArmed=!1,mgrDeleteTimer=null,mgrUploadTarget="",mgrJsonImportMode="new",rd="#a78bfa";
 async function Gz(){if(mgrOpen||pickerOpen)return;try{let e={},r=at.getHostContext();r&&(e.hostContext=r);let t=await at.callServerTool({name:"get_state",arguments:e});t&&t.structuredContent&&(Y=t.structuredContent,await ka())}catch{}}
 async function handlePortraitSwitch(ch,filename){if(!ch||!filename)return;if(isBoundActive(ch)){try{let convId=(Y.binding&&Y.binding.conversation_id)||(Y.active_session&&Y.active_session.conversation_id)||"",hc=at.getHostContext(),args={character_id:ch.id,filename,...(convId?{conversation_id:convId}:{}),...(hc?{hostContext:hc}:{})};let res=await at.callServerTool({name:"set_conversation_sprite",arguments:args});if(res&&res.isError){Ke(res.content&&res.content[0]&&res.content[0].text||"\u5207\u6362\u7ACB\u7ED8\u5931\u8D25");return}let sc=res&&res.structuredContent;if(sc&&sc.state){Y=sc.state;await ka()}Ke("\u5DF2\u4E3A\u5F53\u524D\u5BF9\u8BDD\u5207\u6362\u7ACB\u7ED8\uFF08\u4E0D\u5F71\u54CD\u9ED8\u8BA4\u7ACB\u7ED8\uFF09")}catch{Ke("\u5207\u6362\u7ACB\u7ED8\u5931\u8D25")}return}await un({selected_portrait:{[ch.id]:filename}})}
@@ -1555,9 +1625,24 @@ function updateMgrTokenMeter(){
   F("cnt-example").textContent=`${ex.trim().length} \u5B57 \xB7 ~${tEx} tok`;
   F("mgr-token-text").textContent=`\u9759\u6001\u5C42\u9884\u4F30 ~${total.toLocaleString()} tokens`;
   let fill=F("mgr-token-fill");
-  let pct=Math.min(100,Math.round((total/64000)*100));
+  let pct=Math.min(100,Math.round((total/24000)*100));
   fill.style.width=`${pct}%`;
-  fill.style.backgroundColor=total>45000?"#f87171":total>20000?"#fbbf24":"#34d399";
+  let color,bg,label,tip;
+  if(total>20000){
+    color="#f87171";bg="rgba(248, 113, 113, 0.16)";label="\u9884\u8B66\u533A";
+    tip="\u9884\u8B66\u533A\uFF0820k ~ 24k+\uFF09\uFF1A\u9759\u6001\u5C42\u52A0\u4E0A\u5E95\u5EA7\u5F00\u5C40\u5373\u76F4\u5954 35k~40k\uFF0C\u5BB9\u6613\u51FA\u73B0\u201C\u8BBE\u5B9A\u7A00\u91CA\u201D\u4E14\u63D0\u524D\u89E6\u53D1\u538B\u7F29\u91CD\u5F00\u3002";
+  }else if(total>12000){
+    color="#fbbf24";bg="rgba(251, 191, 36, 0.16)";label="\u504F\u91CD\u533A";
+    tip="\u504F\u91CD\u533A\uFF0812k ~ 20k\uFF09\uFF1A\u5E38\u9A7B\u4E16\u754C\u89C2\u6216\u53C2\u8003\u5BF9\u8BDD\u8F83\u539A\u91CD\uFF1B\u4F9D\u7136\u53EF\u7528\uFF0C\u5EFA\u8BAE\u68C0\u67E5\u662F\u5426\u6709\u91CD\u590D\u63CF\u5199\u6216\u8FC7\u7EC6\u6D41\u6C34\u8D26\u3002";
+  }else{
+    color="#34d399";bg="rgba(52, 211, 153, 0.16)";label="\u9EC4\u91D1\u533A";
+    tip="\u9EC4\u91D1\u533A\uFF080 ~ 12k\uFF09\uFF1A\u5F00\u5C40\u6781\u8F7B\uFF0C\u6A21\u578B\u5BF9\u8BBE\u5B9A\u7EC6\u8282\u6CE8\u610F\u529B\u6700\u96C6\u4E2D\uFF0C\u5355\u5377\u80FD\u804A\u7684\u8F6E\u6570\u6700\u957F\u3002";
+  }
+  fill.style.backgroundColor=color;
+  let zone=F("mgr-token-zone");
+  if(zone){zone.textContent=label;zone.style.color=color;zone.style.background=bg}
+  let wrap=F("mgr-token-wrap");
+  if(wrap)wrap.title=tip;
 }
 function renderMgrGreetings(){
   let n=mgrGreetings.length;
@@ -1761,6 +1846,7 @@ function openPicker(){
   setTimeout(()=>F("pick-search").focus(),30);
 }
 function closePicker(){
+  if(isGlobalSurface)return;
   pickerOpen=!1;
   F("picker-modal").classList.remove("open");
   ka();
@@ -1961,9 +2047,11 @@ async function handleInjectVolume1(){
     previewCharId=ch.id;
     previewConvId=(Y.active_session&&Y.active_session.conversation_id)||"";
     td="";
-    pickerOpen=!1;
-    F("picker-modal").classList.remove("open");
-    await ka();
+    if(!isGlobalSurface){
+      pickerOpen=!1;
+      F("picker-modal").classList.remove("open");
+      await ka();
+    }
 
     if(copied){
       Ke(isGlobalSurface?`\u5DF2\u590D\u5236\u516D\u5C42 XML\uFF08~${(sc.est_tokens||0).toLocaleString()} tok\uFF09\uFF0C\u8BF7\u5207\u5230\u300C\u65B0\u5EFA\u5BF9\u8BDD\u300D\u6309 Ctrl+V \u7C98\u8D34\u53D1\u9001`:`\u5DF2\u590D\u5236\u516D\u5C42 XML\uFF08~${(sc.est_tokens||0).toLocaleString()} tok\uFF09\uFF0C\u8BF7\u6309 Ctrl+V \u7C98\u8D34\u540E\u53D1\u9001`);
@@ -2103,7 +2191,14 @@ async function handleJsonImportFile(file){
       if(sc&&sc.state)Y=sc.state;
       let cid=sc&&sc.character&&sc.character.id||mgrSelectedId;
       td="";
-      loadCharIntoEditor(cid);
+      if(mgrOpen){
+        loadCharIntoEditor(cid);
+      }
+      if(pickerOpen){
+        renderPickerGrid();
+      }else if(!mgrOpen){
+        ka();
+      }
       Ke(`\u5DF2\u5BFC\u5165\u89D2\u8272\u5361\uFF1A${sc.character.full_name||sc.character.name}`);
     }catch{
       Ke("\u5BFC\u5165\u9152\u9986 JSON \u5931\u8D25");
@@ -2113,9 +2208,9 @@ async function handleJsonImportFile(file){
 }
 function DT(){
   F("btn-pick-char").addEventListener("click",()=>openPicker());
-  F("btn-exit-preview").addEventListener("click",()=>{previewCharId=null;previewConvId=null;td="";ka();Ke("\u5DF2\u9000\u51FA\u9884\u89C8\u6001")});
   F("btn-pick-close1").addEventListener("click",closePicker);
   F("btn-pick-close2").addEventListener("click",closePicker);
+  F("btn-pick-import").addEventListener("click",()=>{mgrJsonImportMode="new";F("mgr-json-input").click()});
   F("btn-pick-manage").addEventListener("click",()=>openManager());
   F("btn-pick-edit-cur").addEventListener("click",()=>{pickCharId&&openManager(pickCharId)});
   F("pick-search").addEventListener("input",renderPickerGrid);
@@ -2175,11 +2270,11 @@ function DT(){
     renderMgrGreetings();
   });
   document.querySelectorAll(".swatch").forEach(o=>{o.addEventListener("click",()=>setSwatchColor(o.dataset.color||"#a78bfa"))});
-  F("btn-mode").addEventListener("click",()=>{let o=Y.prefs.mode==="auto"?"manual":"auto",n={mode:o,enabled:!0};if(o==="manual"&&!Y.prefs.manual_character_id&&Y.characters.length){let i=Y.active_session&&Y.active_session.character_id;n.manual_character_id=i||Y.characters[0].id}un(n)});
-  F("sel-char").addEventListener("change",o=>{un({mode:"manual",enabled:!0,manual_character_id:o.target.value})});
+  F("btn-mode").addEventListener("click",()=>{let o=Y.prefs.mode==="auto"?"manual":"auto",n={mode:o,enabled:!0,cleared:!1};if(o==="manual"&&!Y.prefs.manual_character_id&&Y.characters.length){let i=(Y.binding&&Y.binding.character_id)||(Y.active_session&&Y.active_session.character_id);n.manual_character_id=i||Y.characters[0].id}un(n)});
+  F("sel-char").addEventListener("change",o=>{un({mode:"manual",enabled:!0,cleared:!1,manual_character_id:o.target.value})});
+  F("btn-clear-sel").addEventListener("click",async()=>{let isRpConv=!!((Y.binding&&Y.binding.character_id)||(Y.active_session&&Y.active_session.is_rp&&Y.active_session.character_id));previewCharId=null;previewConvId=null;td="";await un({mode:"auto",manual_character_id:null,cleared:isRpConv,enabled:!0});Ke(isRpConv?"\u5DF2\u6E05\u7A7A\u7ACB\u7ED8\uFF08\u89D2\u8272\u7ED1\u5B9A\u5DF2\u4FDD\u7559\uFF09":"\u5DF2\u6E05\u7A7A\u7ACB\u7ED8\u9009\u62E9")});
   F("sel-portrait").addEventListener("change",o=>{let n=nd();n&&handlePortraitSwitch(n,o.target.value)});
   F("btn-fit").addEventListener("click",()=>{let o=Y.prefs.fit==="cover"?"contain":"cover";un({fit:o})});
-  F("btn-toggle").addEventListener("click",()=>{un({enabled:!Y.prefs.enabled})});
   let e=()=>F("file-input").click();
   F("btn-upload").addEventListener("click",e);
   F("btn-empty-upload").addEventListener("click",e);
@@ -2195,10 +2290,40 @@ function DT(){
   r.addEventListener("dragover",o=>{if(mgrOpen||pickerOpen)return;o.preventDefault(),r.classList.add("dragging")});
   r.addEventListener("dragleave",o=>{o.target===r&&r.classList.remove("dragging")});
   r.addEventListener("drop",o=>{if(mgrOpen||pickerOpen)return;o.preventDefault(),r.classList.remove("dragging");let n=o.dataTransfer&&o.dataTransfer.files&&o.dataTransfer.files[0];n&&Wz(n)});
+  document.addEventListener("keydown",ev=>{
+    if(ev.key!=="Escape")return;
+    if(F("copy-fallback-modal").classList.contains("open")){
+      F("copy-fallback-modal").classList.remove("open");
+      return;
+    }
+    if(mgrOpen){
+      closeManager();
+      return;
+    }
+    if(pickerOpen){
+      if(F("picker-step2").style.display!=="none"){
+        F("picker-step2").style.display="none";
+        F("picker-step1").style.display="flex";
+        renderPickerGrid();
+      }else if(!isGlobalSurface){
+        closePicker();
+      }
+      return;
+    }
+    if(isGlobalSurface){
+      openPicker();
+    }
+  });
 }
-at.ontoolresult=e=>{if(e&&e.structuredContent){Y=e.structuredContent;mgrOpen||pickerOpen||ka()}};
-at.onhostcontextchanged=e=>{e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),mgrOpen||pickerOpen||Gz()};
-async function LT(){DT(),await at.connect();let caps=at.getHostCapabilities();isGlobalSurface=!!(caps&&!caps.message&&!caps.updateModelContext);let e=at.getHostContext();e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),await Gz(),isGlobalSurface&&!globalAutoOpened&&(globalAutoOpened=!0,openPicker()),jT=setInterval(()=>{document.hidden||mgrOpen||pickerOpen||Gz()},2500)}
+function applyHostTopInset(hc){
+  let safeTop=Number(hc&&hc.safeAreaInsets&&hc.safeAreaInsets.top)||0;
+  let inset=isGlobalSurface?Math.max(52,safeTop):safeTop;
+  document.documentElement.style.setProperty("--host-top-inset",`${inset}px`);
+  document.body.classList.toggle("global-surface",!!isGlobalSurface);
+}
+at.ontoolresult=e=>{let sc=e&&e.structuredContent;if(!sc)return;if(Array.isArray(sc.characters)){Y=sc;mgrOpen||pickerOpen||ka()}else if(sc.ready){mgrOpen||pickerOpen||Gz()}};
+at.onhostcontextchanged=e=>{e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),applyHostTopInset(e),mgrOpen||pickerOpen||Gz()};
+async function LT(){DT(),await at.connect();let caps=at.getHostCapabilities();isGlobalSurface=!!(caps&&!caps.message&&!caps.updateModelContext);let e=at.getHostContext();e&&e.theme&&zv(e.theme),e&&e.styles&&e.styles.variables&&kv(e.styles.variables),applyHostTopInset(e),await Gz(),isGlobalSurface&&!globalAutoOpened&&(globalAutoOpened=!0,openPicker()),jT=setInterval(()=>{document.hidden||mgrOpen||pickerOpen||Gz()},2500)}
 LT()});export default MT();
 /*! Bundled license information:
 

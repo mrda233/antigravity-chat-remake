@@ -56,7 +56,8 @@ XML_RP_TAG_PATTERNS = tuple(
 
 DEFAULT_PREFS = {
     "mode": "auto",          # "auto" | "manual"
-    "enabled": True,         # master show/hide switch inside panel
+    "enabled": True,         # legacy show/hide flag (kept for backward compatibility)
+    "cleared": False,        # per-conversation cleared state (hides auto/bound portrait without removing binding)
     "fit": "contain",        # "contain" (全身) | "cover" (半身特写)
     "manual_character_id": None,
     "selected_portrait": {}, # character_id -> filename
@@ -616,7 +617,7 @@ def load_prefs(data_dir: Path, conversation_id: Optional[str] = None) -> Dict[st
     cpath = _conv_prefs_path(data_dir, conversation_id)
     conv_prefs = _read_json(cpath, {})
     merged = dict(DEFAULT_PREFS)
-    for k in ("mode", "enabled", "fit", "manual_character_id"):
+    for k in ("mode", "enabled", "cleared", "fit", "manual_character_id"):
         if k in conv_prefs:
             merged[k] = conv_prefs[k]
     sp = dict(global_prefs.get("selected_portrait") or {})
@@ -635,7 +636,7 @@ def save_prefs(
     if conversation_id:
         cpath = _conv_prefs_path(data_dir, conversation_id)
         conv_prefs = _read_json(cpath, {"conversation_id": conversation_id})
-        for k in ("mode", "enabled", "fit", "manual_character_id"):
+        for k in ("mode", "enabled", "cleared", "fit", "manual_character_id"):
             if k in updates:
                 conv_prefs[k] = updates[k]
         if isinstance(updates.get("selected_portrait"), dict):
@@ -647,7 +648,7 @@ def save_prefs(
         return load_prefs(data_dir, conversation_id)
 
     prefs = load_prefs(data_dir, None)
-    for k in ("mode", "enabled", "fit", "manual_character_id"):
+    for k in ("mode", "enabled", "cleared", "fit", "manual_character_id"):
         if k in updates:
             prefs[k] = updates[k]
     if isinstance(updates.get("selected_portrait"), dict):

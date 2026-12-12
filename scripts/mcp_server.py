@@ -237,9 +237,15 @@ class PortraitServer:
             summary = f"RP 立绘面板已就绪（当前识别角色：{active['character_name']}）。"
         else:
             summary = "RP 立绘面板已就绪（当前为普通对话，立绘默认隐藏）。"
+        # Keep the entrypoint CallToolResult tiny (<1 KB) so Antigravity can reliably
+        # persist/restore aux_pane tabs even when the library has many large V2 cards.
+        # Full character cards are hydrated immediately via the app-only get_state tool.
         return {
             "content": [{"type": "text", "text": summary}],
-            "structuredContent": state,
+            "structuredContent": {
+                "ready": True,
+                "active_session": active,
+            },
         }
 
     def tool_get_state(self, args: Dict[str, Any], meta: Any = None) -> Dict[str, Any]:
